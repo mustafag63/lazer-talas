@@ -26,27 +26,30 @@ ErrorDocument 404 /404.html
   # .well-known/ hariç: SSL sertifikası (AutoSSL / Let's Encrypt) doğrulaması bu klasörü kullanır.
   RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
 
-  # ── HTTPS: SSL kurulunca aşağıdaki 3 satırın başındaki "# " işaretini kaldırın ──
-  # http:// ve www. istekleri tek adımda https://{{HOST}} adresine gider.
-  # RewriteCond %{HTTPS} !=on [OR]
-  # RewriteCond %{HTTP_HOST} ^www\. [NC]
-  # RewriteRule ^ https://{{HOST}}%{REQUEST_URI} [R=301,L,NE]
+  # Hata sayfası (ErrorDocument) için Apache'nin iç yönlendirmesi kurallara takılmasın
+  RewriteCond %{ENV:REDIRECT_STATUS} ^[45]
+  RewriteRule ^ - [L]
 
-  # www → www'siz (301). SSL açılana kadar http üzerinden.
-  RewriteCond %{HTTP_HOST} ^www\. [NC]
-  RewriteRule ^ http://{{HOST}}%{REQUEST_URI} [R=301,L,NE]
-
-  # Temiz URL'ler
+  # Temiz URL'ler (yönlendirmeler doğrudan https://{{HOST}}'a, tek adımda)
   # /index.html ve /index → / (301)
   RewriteCond %{THE_REQUEST} \s/+index(\.html)?[?\s] [NC]
-  RewriteRule ^ / [R=301,L]
+  RewriteRule ^ https://{{HOST}}/ [R=301,L]
   # /seanslar.html → /seanslar (301). THE_REQUEST sadece tarayıcının asıl isteğine bakar;
   # aşağıdaki iç yönlendirmeyle döngüye girmez.
   RewriteCond %{THE_REQUEST} \s/+([^?\s]+?)\.html[?\s] [NC]
-  RewriteRule ^ /%1 [R=301,L,NE]
+  RewriteRule ^ https://{{HOST}}/%1 [R=301,L,NE]
   # /seanslar/ → /seanslar (301)
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^(.+)/$ /$1 [R=301,L]
+  RewriteRule ^(.+)/$ https://{{HOST}}/$1 [R=301,L]
+
+  # ── HTTPS + www'siz (301, tek adımda) ──
+  # http://, http://www. ve https://www. istekleri doğrudan https://{{HOST}} adresine gider.
+  # /.well-known/ hariç: SSL yenileme doğrulaması (AutoSSL / Let's Encrypt) doğrudan cevap alsın.
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} ^www\. [NC]
+  RewriteRule ^ https://{{HOST}}%{REQUEST_URI} [R=301,L,NE]
+
   # /seanslar → seanslar.html (iç rewrite, adres çubuğu değişmez)
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
@@ -55,7 +58,7 @@ ErrorDocument 404 /404.html
 </IfModule>
 
 # Gizli/kaynak dosyalar mod_rewrite olmasa da erişilemesin
-<FilesMatch "^\.">
+<FilesMatch "^\.(?!well-known$)">
   Require all denied
 </FilesMatch>
 
@@ -68,7 +71,7 @@ ErrorDocument 404 /404.html
   # Sadece kendi dosyalarımız; harita için Google Maps iframe'ine izin var.
   # Satır içi tek script ve iframe'in style="border:0" değeri hash ile izinli (build hesaplar).
   Header always set Content-Security-Policy "default-src 'self'; script-src 'self' {{SCRIPT_HASHES}}; style-src 'self' 'unsafe-hashes' {{STYLE_HASHES}}; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
-  # HSTS: SSL kurulup site https'te sorunsuz açıldıktan sonra aşağıdaki satırın başındaki "# " işaretini kaldırın.
+  # HSTS: şimdilik kapalı. Site birkaç gün https'te sorunsuz çalışınca aşağıdaki satırın başındaki "# " işaretini kaldırın.
   # Header always set Strict-Transport-Security "max-age=31536000"
 
   # ── Önbellek ──

@@ -100,16 +100,19 @@ https://github.com/mustafag63/lazer-talas (`main`); `dist/` repoya girmez.
 **Kontrol:** `/seanslar` açılmalı; `/seanslar.html` → `/seanslar`'a gitmeli; `/yok` → 404 sayfası;
 `/.htaccess` → 403 (erişim yok).
 
-**SSL kurulduktan sonra (HTTPS ve HSTS):** cPanel → *SSL/TLS Status* (AutoSSL / Let's Encrypt) ile
-sertifika kurulup `https://lazergamekayseri.com.tr` tarayıcıda kilit simgesiyle açılınca:
-1. `src/htaccess` dosyasında "HTTPS: SSL kurulunca…" başlığının altındaki 3 satırın başındaki
-   `# ` işaretini kaldırın. Bu, `http://` ve `www.` isteklerini tek 301 ile
-   `https://lazergamekayseri.com.tr`'ye yönlendirir.
-2. Birkaç gün sitenin https'te sorunsuz çalıştığını gördükten sonra aynı dosyada
-   `# Header always set Strict-Transport-Security` satırının başındaki `# ` işaretini kaldırın (HSTS).
-   HSTS açıldıktan sonra tarayıcılar 1 yıl boyunca siteye sadece https ile girer; SSL bozulursa
-   site açılmaz. Bu yüzden ikinci adım, birincisi oturduktan sonra.
-3. `npm run release` ile yeni zip'i alıp yukarıdaki adımlarla yükleyin.
+**SSL / HTTPS:** Let's Encrypt sertifikası kurulu (`lazergamekayseri.com.tr` + `www`, cPanel AutoSSL
+yeniler). `.htaccess` `http://`, `http://www.` ve `https://www.` isteklerini tek 301 ile
+`https://lazergamekayseri.com.tr`'ye gönderir; `/seanslar.html` gibi eski adresler de tek adımda
+`https://lazergamekayseri.com.tr/seanslar`'a gider. `/.well-known/` (SSL yenileme doğrulaması)
+yönlendirilmez.
+
+**HSTS şimdilik kapalı.** Site birkaç gün https'te sorunsuz çalışınca açın:
+1. `src/htaccess`'te `# Header always set Strict-Transport-Security` satırının başındaki `# ` işaretini kaldırın.
+2. `npm run release` → zip'i yükleyin (yukarıdaki adımlar).
+3. Kontrol: `curl -sI https://lazergamekayseri.com.tr | grep -i strict` bir satır döndürmeli.
+
+HSTS açıldıktan sonra tarayıcılar 1 yıl boyunca siteye sadece https ile girer. Sertifika süresi
+dolar ya da bozulursa site o tarayıcılarda hiç açılmaz, bu yüzden AutoSSL yenilemesinin çalıştığından emin olun.
 
 `dist/.htaccess`'i elle düzenlemeyin: her build'de `src/htaccess`'ten yeniden üretilir.
 Hostingde Dosya Yöneticisi'nden yapılan değişiklik de bir sonraki yüklemede üzerine yazılır.
