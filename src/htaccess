@@ -22,7 +22,7 @@ ErrorDocument 404 /404.html
   RewriteEngine On
   RewriteBase /
 
-  # Nokta ile başlayan dosya ve klasörler (.git, .env, .htaccess, .ftp-deploy-sync-state.json …) erişilemez.
+  # Nokta ile başlayan dosya ve klasörler (.git, .env, .htaccess …) erişilemez.
   # .well-known/ hariç: SSL sertifikası (AutoSSL / Let's Encrypt) doğrulaması bu klasörü kullanır.
   RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
 

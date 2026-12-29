@@ -27,7 +27,7 @@ canonical ve sitemap de bu adresleri kullanır.
 ## Bilgileri güncellemek
 
 1. `config.js` dosyasını açın, ilgili alanı değiştirin (her alanın yanında açıklama var).
-2. Değişikliği GitHub'a (`main`) gönderin; GitHub Actions siteyi derleyip hostinge yükler (aşağıya bakın).
+2. `npm run release` → zip'i cPanel'e yükleyin ("Siteyi güncelleme" bölümüne bakın). Kodu GitHub'a da push'layın.
    Yerelde görmek için: `npm run dev` → http://localhost:3000
 
 | Ne değişti? | config.js'te |
@@ -72,42 +72,33 @@ npm run images   # oval header logosu, favicon.ico, apple-touch-icon, PWA ikonla
 npm run og       # assets/og-image.jpg (1200×630, Chrome gerekir)
 ```
 
-## Yayın: Güzel Hosting (cPanel) + GitHub Actions
+## Siteyi güncelleme (Güzel Hosting, cPanel)
 
-Kod GitHub'da: https://github.com/mustafag63/lazer-talas (`main` branch). `dist/` repoya girmez.
-`main`'e her push'ta `.github/workflows/deploy.yml` çalışır: `npm ci` → `npm run build` →
-`dist/` içeriği FTPS ile hostingdeki `public_html/` klasörüne (FTP hesabının kökü) yüklenir. Sadece değişen dosyalar
-gider; neyin yüklendiği sunucudaki `.ftp-deploy-sync-state.json` dosyasında tutulur (silmeyin;
-`.htaccess` bu dosyayı dışarıya kapatır). Actions sekmesinde *Run workflow* ile elle de çalıştırılabilir.
+Site https://lazergamekayseri.com.tr adresinde, Güzel Hosting'de (cPanel, Apache) yayında ve
+cPanel Dosya Yöneticisi'nden elle yüklenir. Otomatik deploy yok. Kod GitHub'da:
+https://github.com/mustafag63/lazer-talas (`main`); `dist/` repoya girmez.
 
-**Secrets (bir kez):** GitHub'da repo → *Settings* → *Secrets and variables* → *Actions* →
-*New repository secret* ile şu üçünü ekleyin:
+1. Proje klasöründe `npm run release` çalıştırın. Build alınır, `dist/` klasörünün **içeriği**
+   Masaüstü'ne `lazer-site.zip` olarak paketlenir. `.htaccess` dahildir; `.DS_Store` gibi
+   gereksiz dosyalar alınmaz. Varsa eski zip silinip yenisi oluşturulur.
+2. cPanel → *Dosya Yöneticisi* → `public_html` klasörüne girin.
+3. Üstten *Yükle* (Upload) → `lazer-site.zip`'i seçin, yükleme bitince geri dönün.
+4. `lazer-site.zip`'e sağ tıklayın → *Extract* (Çıkart) → hedef `/public_html` olmalı →
+   *Extract Files*. Aynı adlı dosyaların üzerine yazılır.
+5. `lazer-site.zip`'i `public_html`'den silin.
+6. Tarayıcıda siteyi açıp kontrol edin. Eski hâli görünürse sayfayı yenileyin: HTML önbelleğe alınmaz,
+   CSS/JS adları her değişiklikte farklı olduğu için yenisi gelir.
 
-| Secret | Değer |
-|---|---|
-| `FTP_SERVER` | FTP sunucusu, ör. `ftp.lazergamekayseri.com.tr` (Güzel Hosting'in verdiği adres; `ftp://` yazmadan) |
-| `FTP_USERNAME` | cPanel FTP kullanıcı adı |
-| `FTP_PASSWORD` | Bu kullanıcının şifresi |
+> **İlk yüklemede:** `public_html`'de hosting'in koyduğu `index.php` / `default.html` gibi bir
+> karşılama sayfası varsa silin, yoksa ana sayfada o açılabilir. `.htaccess`'i görmek için
+> Dosya Yöneticisi → *Ayarlar* → *Gizli dosyaları göster* işaretli olmalı.
+>
+> `.well-known/` ve `cgi-bin/` klasörlerine dokunmayın (SSL doğrulaması onları kullanır).
+> Zip eski dosyaları silmez; `css/` ve `js/` içinde eski hash'li dosyalar birikir. Zararı yok,
+> istenirse adı `index.html`'de geçmeyen eskiler silinebilir.
 
-Şifre hiçbir dosyada yazmaz, sadece GitHub Secrets'ta durur. Secrets eksikse workflow hata vermez:
-build yapılır, yükleme adımı atlanır ve çalışmanın özetinde "Deploy atlandı: Secrets eksik" uyarısı görünür.
-
-> **Klasör:** kullanılan FTP hesabı doğrudan `public_html` klasörüne açılıyor (hesabın kökü
-> `public_html`), bu yüzden `deploy.yml`'de `server-dir: ./`. FTP hesabı değişir ve kökü ev dizini
-> olursa (cPanel ana hesabı gibi) bu satır `server-dir: public_html/` yapılmalı.
-
-**İlk deploy'u kontrol etmek:**
-1. Secrets'ı ekledikten sonra Actions sekmesinde *Deploy (Güzel Hosting)* → *Run workflow*
-   (ya da `main`'e bir push). Çalışma yeşil tik almalı; "dist/ → hosting" adımının
-   kaydında yüklenen dosyalar listelenir. İlk yükleme tüm dosyaları gönderir, sonrakiler sadece farkı.
-2. cPanel → *Dosya Yöneticisi* → `public_html`: `index.html`, `.htaccess` (gizli dosyaları
-   göster açık olmalı), `css/`, `js/`, `assets/` görünmeli. Eski bir `index.php`/`default.html`
-   varsa silin, yoksa ana sayfada o açılabilir.
-3. Tarayıcıda kontrol edin: `http://lazergamekayseri.com.tr/` açılmalı;
-   `/seanslar` sayfası açılmalı; `/seanslar.html` → `/seanslar`'a gitmeli; `/yok` → 404 sayfası;
-   `/.htaccess` → 403 (erişim yok).
-4. Hata alırsanız: *"530 Login incorrect"* → kullanıcı adı/şifre; *bağlantı zaman aşımı* →
-   `FTP_SERVER`; *TLS/sertifika hatası* → Güzel Hosting'de FTPS (FTP over TLS) açık mı sorun.
+**Kontrol:** `/seanslar` açılmalı; `/seanslar.html` → `/seanslar`'a gitmeli; `/yok` → 404 sayfası;
+`/.htaccess` → 403 (erişim yok).
 
 **SSL kurulduktan sonra (HTTPS ve HSTS):** cPanel → *SSL/TLS Status* (AutoSSL / Let's Encrypt) ile
 sertifika kurulup `https://lazergamekayseri.com.tr` tarayıcıda kilit simgesiyle açılınca:
@@ -118,10 +109,10 @@ sertifika kurulup `https://lazergamekayseri.com.tr` tarayıcıda kilit simgesiyl
    `# Header always set Strict-Transport-Security` satırının başındaki `# ` işaretini kaldırın (HSTS).
    HSTS açıldıktan sonra tarayıcılar 1 yıl boyunca siteye sadece https ile girer; SSL bozulursa
    site açılmaz. Bu yüzden ikinci adım, birincisi oturduktan sonra.
-3. Commit + push; workflow yeni `.htaccess`'i yükler.
+3. `npm run release` ile yeni zip'i alıp yukarıdaki adımlarla yükleyin.
 
 `dist/.htaccess`'i elle düzenlemeyin: her build'de `src/htaccess`'ten yeniden üretilir.
-Hostingde Dosya Yöneticisi'nden yapılan değişiklik de bir sonraki deploy'da üzerine yazılır.
+Hostingde Dosya Yöneticisi'nden yapılan değişiklik de bir sonraki yüklemede üzerine yazılır.
 
 **`.htaccess` ne yapıyor:** www → www'siz 301; temiz URL (iç rewrite + `.html` → 301); 404 sayfası;
 fontlar, görseller ve adı hash'li CSS/JS için 1 yıl `immutable` önbellek, HTML için `no-cache`;
@@ -137,7 +128,7 @@ Permissions-Policy, Content-Security-Policy); dizin listeleme kapalı; nokta ile
 > **Görsel önbelleği:** görseller 1 yıl önbellekte tutulduğu için build her görsel linkine
 > içeriğinden hesaplanan `?v=…` ekler. Görsel değişince adres de değişir, ziyaretçi yenisini görür.
 
-**Vercel kullanılmıyor.** Eski `vercel.json` kaldırıldı.
+**Vercel ve otomatik deploy kullanılmıyor.** Eski `vercel.json` ve GitHub Actions workflow'u kaldırıldı.
 
 ## Dosya yapısı
 
@@ -156,8 +147,7 @@ assets/icons/          favicon.ico (16/32 "LG" oval), apple-touch-icon, 192/512 
 assets/gallery/        Galeri fotoğrafları (opt/ altı otomatik üretilir)
 assets/og-image.jpg    Paylaşım görseli
 src/htaccess           Apache ayarları şablonu → dist/.htaccess
-.github/workflows/     deploy.yml: main'e push → build → FTPS ile public_html/
-scripts/               images.mjs (sharp), og.mjs (Chrome), serve.mjs (önizleme)
+scripts/               release.mjs (zip), images.mjs (sharp), og.mjs (Chrome), serve.mjs (önizleme)
 build.mjs              config + src → dist/ (CSS/JS adları içerik hash'li)
 dist/                  Yayına çıkan çıktı (repoya eklenmez)
 ```

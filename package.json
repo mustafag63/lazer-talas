@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "release": "node scripts/release.mjs",
     "dev": "node build.mjs && node scripts/serve.mjs",
     "images": "node scripts/images.mjs",
     "og": "node scripts/og.mjs"
