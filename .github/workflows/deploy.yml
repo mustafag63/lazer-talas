@@ -1,0 +1,58 @@
+# main'e her push'ta siteyi build edip Güzel Hosting'e (cPanel) FTPS ile yükler.
+# Sunucu bilgileri GitHub Secrets'tan gelir: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD.
+# Secrets tanımlı değilse deploy adımı hata vermeden atlanır.
+name: Deploy (Güzel Hosting)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Aynı anda iki yükleme çalışmasın; yenisi gelirse sıradaki beklesin
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Secrets kontrolü
+        id: secrets
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          if [ -n "$FTP_SERVER" ] && [ -n "$FTP_USERNAME" ] && [ -n "$FTP_PASSWORD" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Deploy atlandı::Secrets eksik (FTP_SERVER, FTP_USERNAME, FTP_PASSWORD). Settings > Secrets and variables > Actions kısmından ekleyin."
+          fi
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: dist/ → public_html/ (FTPS, sadece değişen dosyalar)
+        if: steps.secrets.outputs.ok == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./dist/
+          server-dir: public_html/

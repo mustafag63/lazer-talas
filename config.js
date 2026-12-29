@@ -5,9 +5,9 @@
 // ─────────────────────────────────────────────────────────────
 
 export default {
-  // Domain alınınca buraya yazın: "https://www.ornek.com" (sonda / olmadan).
-  // Boşken Vercel'in verdiği adres (proje.vercel.app) kullanılır.
-  siteUrl: "",
+  // Sitenin adresi (www'siz, sonda / olmadan). canonical, sitemap.xml, OG, JSON-LD
+  // ve .htaccess yönlendirmeleri buradan üretilir.
+  siteUrl: "https://lazergamekayseri.com.tr",
 
   ad: "Lazer Game Kayseri",
   kurulusYili: 2012,

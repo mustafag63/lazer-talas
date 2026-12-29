@@ -5,7 +5,7 @@
 // src/pages.mjs      sayfa listesi (title, description, menü etiketi, koşul)
 // src/pages/*.html   sayfa içerikleri
 // Şablon dili: {{ALAN}}, {{#if BAYRAK}}...{{/if}}, {{PAGE_HEAD:üst|başlık|açıklama}}
-import { readFile, writeFile, mkdir, rm, cp, access } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rm, cp, access, readdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -23,9 +23,9 @@ const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const trNum = new Intl.NumberFormat("tr-TR");
 
-const prodHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const base = (cfg.siteUrl || (prodHost ? `https://${prodHost}` : "")).trim().replace(/\/+$/, "");
-if (!cfg.siteUrl) warn(base ? `siteUrl boş, Vercel adresi kullanılıyor: ${base}` : "siteUrl boş: canonical, og:url ve sitemap.xml üretilmedi.");
+const base = (cfg.siteUrl || "").trim().replace(/\/+$/, "");
+if (!base) warn("siteUrl boş: canonical, og:url, sitemap.xml ve .htaccess yönlendirmeleri üretilmedi.");
+const host = base ? new URL(base).host.replace(/^www\./, "") : "";
 const abs = (p) => (base ? base + p : p);
 
 // ── İletişim ──
@@ -225,7 +225,34 @@ const css = (await readFile(path.join(root, "src/style.css"), "utf8"))
   .replace(/\s*([{};,>])\s*/g, "$1")
   .replace(/;}/g, "}")
   .trim();
-const cssName = `style.${createHash("sha1").update(css).digest("hex").slice(0, 8)}.css`;
+const hash8 = (buf) => createHash("sha1").update(buf).digest("hex").slice(0, 8);
+const cssName = `style.${hash8(css)}.css`;
+
+// ── JS: adları içerik hash'li (1 yıl önbellekte güvenle tutulur) ──
+const jsNames = {};
+const jsFiles = {};
+for (const f of (await readdir(path.join(root, "js"))).filter((f) => f.endsWith(".js"))) {
+  const code = await readFile(path.join(root, "js", f));
+  jsNames[f] = f.replace(/\.js$/, `.${hash8(code)}.js`);
+  jsFiles[jsNames[f]] = code;
+}
+const scriptTag = (f) => `<script src="/js/${jsNames[f]}" defer></script>`;
+
+// ── Görsellere içerik hash'li ?v= (adres dosya değişince değişir) ──
+const assetVersions = new Map();
+async function versionOf(urlPath) {
+  if (!assetVersions.has(urlPath)) {
+    const local = { "/favicon.ico": "assets/icons/favicon.ico", "/apple-touch-icon.png": "assets/icons/apple-touch-icon.png" }[urlPath] || urlPath.slice(1);
+    assetVersions.set(urlPath, await readFile(path.join(root, local)).then(hash8, () => null));
+  }
+  return assetVersions.get(urlPath);
+}
+async function versionAssets(text) {
+  const re = /(\/assets\/[\w./-]+\.(?:jpe?g|png|webp|ico|svg)|\/favicon\.ico|\/apple-touch-icon\.png)(?![\w?])/g;
+  const found = [...new Set(text.match(re) || [])];
+  for (const u of found) await versionOf(u);
+  return text.replace(re, (u) => (assetVersions.get(u) ? `${u}?v=${assetVersions.get(u)}` : u));
+}
 
 // ── Şablon motoru ──
 const pageHead = (eyebrow, title, lead) => `  <section class="page-head" aria-labelledby="sayfa-baslik">
@@ -305,14 +332,15 @@ async function buildPage(p, { notFound = false } = {}) {
     OG_URL: base && !notFound ? `<meta property="og:url" content="${url}">` : "",
     OG_IMAGE: abs("/assets/og-image.jpg"),
     CSS_HREF: `/css/${cssName}`,
-    PAGE_SCRIPTS: (p.scripts || []).map((s) => `<script src="/js/${s}" defer></script>`).join("\n"),
+    MAIN_SCRIPT: scriptTag("main.js"),
+    PAGE_SCRIPTS: (p.scripts || []).map(scriptTag).join("\n"),
     JSONLD: notFound ? "" : ld(business) + (p.faq ? "\n" + ld(faqLd) : ""),
     SLUG: p.file.replace(/\.html$/, ""),
     NAV: navFor(p),
     NAV_FOOTER: navFor(null),
     CONTENT: content,
   });
-  await writeFile(path.join(dist, p.file), html);
+  await writeFile(path.join(dist, p.file), await versionAssets(html));
   return html.length;
 }
 
@@ -328,7 +356,8 @@ await buildPage(
   { notFound: true }
 );
 
-await cp(path.join(root, "js"), path.join(dist, "js"), { recursive: true });
+await mkdir(path.join(dist, "js"), { recursive: true });
+for (const [name, code] of Object.entries(jsFiles)) await writeFile(path.join(dist, "js", name), code);
 await cp(path.join(root, "fonts"), path.join(dist, "fonts"), { recursive: true });
 await cp(path.join(root, "assets"), path.join(dist, "assets"), {
   recursive: true,
@@ -342,7 +371,7 @@ await cp(path.join(root, "assets/icons/apple-touch-icon.png"), path.join(dist, "
 
 await writeFile(
   path.join(dist, "site.webmanifest"),
-  JSON.stringify(
+  await versionAssets(JSON.stringify(
     {
       name: cfg.ad,
       short_name: "Lazer Game",
@@ -359,8 +388,21 @@ await writeFile(
     },
     null,
     2
-  )
+  ))
 );
+
+// ── .htaccess (Apache): src/htaccess şablonundan ──
+// CSP için satır içi script ve style="" değerlerinin sha256 hash'leri burada hesaplanır.
+const sha256 = (t) => `'sha256-${createHash("sha256").update(t).digest("base64")}'`;
+const inlineScripts = [...layout.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+const allHtml = await Promise.all([...active.map((p) => p.file), "404.html"].map((f) => readFile(path.join(dist, f), "utf8")));
+const inlineStyles = [...new Set(allHtml.flatMap((h) => [...h.matchAll(/\sstyle="([^"]*)"/g)].map((m) => m[1])))];
+let htaccess = (await readFile(path.join(root, "src/htaccess"), "utf8"))
+  .replaceAll("{{SCRIPT_HASHES}}", inlineScripts.map(sha256).join(" "))
+  .replaceAll("{{STYLE_HASHES}}", inlineStyles.map(sha256).join(" ") || "");
+if (host) htaccess = htaccess.replaceAll("{{HOST}}", host);
+else htaccess = htaccess.replace(/^.*\{\{HOST\}\}.*$/gm, (l) => "# (siteUrl boş) " + l.replace(/\{\{HOST\}\}/g, "ALAN-ADI"));
+await writeFile(path.join(dist, ".htaccess"), htaccess);
 
 await writeFile(path.join(dist, "robots.txt"), `User-agent: *\nAllow: /\n${base ? `\nSitemap: ${base}/sitemap.xml\n` : ""}`);
 if (base) {

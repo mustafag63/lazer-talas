@@ -1,0 +1,100 @@
+# ─────────────────────────────────────────────────────────────
+#  Lazer Game Kayseri: Apache ayarları (Güzel Hosting / cPanel)
+#  Bu dosya build'de üretilir (src/htaccess → dist/.htaccess).
+#  Elle dist/.htaccess'i değil, src/htaccess'i düzenleyin.
+# ─────────────────────────────────────────────────────────────
+
+# Dizin listelemeyi kapat; .html'siz adresleri Apache'nin kendi tahminine bırakma
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+# Doğru içerik türleri
+<IfModule mod_mime.c>
+  AddType font/woff2 .woff2
+  AddType application/manifest+json .webmanifest
+  AddType image/webp .webp
+  AddDefaultCharset utf-8
+  AddCharset utf-8 .html .css .js .xml .txt .webmanifest
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Nokta ile başlayan dosya ve klasörler (.git, .env, .htaccess, .ftp-deploy-sync-state.json …) erişilemez.
+  # .well-known/ hariç: SSL sertifikası (AutoSSL / Let's Encrypt) doğrulaması bu klasörü kullanır.
+  RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
+  # ── HTTPS: SSL kurulunca aşağıdaki 3 satırın başındaki "# " işaretini kaldırın ──
+  # http:// ve www. istekleri tek adımda https://{{HOST}} adresine gider.
+  # RewriteCond %{HTTPS} !=on [OR]
+  # RewriteCond %{HTTP_HOST} ^www\. [NC]
+  # RewriteRule ^ https://{{HOST}}%{REQUEST_URI} [R=301,L,NE]
+
+  # www → www'siz (301). SSL açılana kadar http üzerinden.
+  RewriteCond %{HTTP_HOST} ^www\. [NC]
+  RewriteRule ^ http://{{HOST}}%{REQUEST_URI} [R=301,L,NE]
+
+  # Temiz URL'ler
+  # /index.html ve /index → / (301)
+  RewriteCond %{THE_REQUEST} \s/+index(\.html)?[?\s] [NC]
+  RewriteRule ^ / [R=301,L]
+  # /seanslar.html → /seanslar (301). THE_REQUEST sadece tarayıcının asıl isteğine bakar;
+  # aşağıdaki iç yönlendirmeyle döngüye girmez.
+  RewriteCond %{THE_REQUEST} \s/+([^?\s]+?)\.html[?\s] [NC]
+  RewriteRule ^ /%1 [R=301,L,NE]
+  # /seanslar/ → /seanslar (301)
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(.+)/$ /$1 [R=301,L]
+  # /seanslar → seanslar.html (iç rewrite, adres çubuğu değişmez)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME}.html -f
+  RewriteRule ^(.+)$ $1.html [L]
+</IfModule>
+
+# Gizli/kaynak dosyalar mod_rewrite olmasa da erişilemesin
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  # ── Güvenlik başlıkları ──
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # Sadece kendi dosyalarımız; harita için Google Maps iframe'ine izin var.
+  # Satır içi tek script ve iframe'in style="border:0" değeri hash ile izinli (build hesaplar).
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' {{SCRIPT_HASHES}}; style-src 'self' 'unsafe-hashes' {{STYLE_HASHES}}; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
+  # HSTS: SSL kurulup site https'te sorunsuz açıldıktan sonra aşağıdaki satırın başındaki "# " işaretini kaldırın.
+  # Header always set Strict-Transport-Security "max-age=31536000"
+
+  # ── Önbellek ──
+  # Fontlar, görseller ve adı hash'li CSS/JS: 1 yıl, değişmez.
+  # (Görsellere build'de içerik hash'li ?v= parametresi eklenir; değişince adres de değişir.)
+  <FilesMatch "\.(woff2|jpe?g|png|webp|gif|svg|ico)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.[0-9a-f]{8}\.(css|js)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # HTML her seferinde sunucuya sorulsun (değişmediyse 304 döner, hızlı)
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(xml|txt|webmanifest)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+</IfModule>
+
+# ── Sıkıştırma (gzip/deflate) ──
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml text/javascript
+  AddOutputFilterByType DEFLATE application/javascript application/json application/ld+json
+  AddOutputFilterByType DEFLATE application/xml application/manifest+json image/svg+xml image/x-icon font/ttf
+  <IfModule mod_headers.c>
+    Header append Vary Accept-Encoding
+  </IfModule>
+</IfModule>

@@ -19,18 +19,20 @@ ortak parçalardan (header, footer) ve sayfa içeriklerinden **tam statik HTML s
 | iletisim.html | `/iletisim` | Adres, saatler, harita, iletişim kanalları |
 | 404.html | — | Bulunamayan adresler için (noindex) |
 
-Vercel'de `cleanUrls` açık: `seanslar.html` dosyası `/seanslar` adresinden sunulur;
-menü linkleri, canonical ve sitemap de bu adresleri kullanır.
+Site Güzel Hosting'de (cPanel, Apache) yayında: https://lazergamekayseri.com.tr
+Build'in ürettiği `dist/.htaccess` temiz URL'leri sağlar: `seanslar.html` dosyası `/seanslar`
+adresinden sunulur, `/seanslar.html` yazılırsa `/seanslar`'a yönlendirilir. Menü linkleri,
+canonical ve sitemap de bu adresleri kullanır.
 
 ## Bilgileri güncellemek
 
 1. `config.js` dosyasını açın, ilgili alanı değiştirin (her alanın yanında açıklama var).
-2. Değişikliği GitHub'a gönderin; Vercel siteyi kendisi yeniden derler.
+2. Değişikliği GitHub'a (`main`) gönderin; GitHub Actions siteyi derleyip hostinge yükler (aşağıya bakın).
    Yerelde görmek için: `npm run dev` → http://localhost:3000
 
 | Ne değişti? | config.js'te |
 |---|---|
-| Domain alındı | `siteUrl: "https://www.alanadi.com"` |
+| Alan adı değişti | `siteUrl: "https://lazergamekayseri.com.tr"` (www'siz, sonda `/` yok) |
 | Fiyatlar belli oldu | `fiyatlar: { 20: 350, 30: 450, 40: 550 }` → kartta "₺350 / kişi". `null` olan kartta fiyat alanı hiç görünmez |
 | Telefon | `telefon` (tüm "Hemen Ara" butonları ve tel: linkleri buradan) |
 | WhatsApp | `whatsapp` (boş `""` yaparsanız WhatsApp butonları hiç görünmez) |
@@ -42,9 +44,8 @@ menü linkleri, canonical ve sitemap de bu adresleri kullanır.
 | PS5 Loca sayfası | `ps5Goster: false` → sayfa, menü linki ve sitemap kaydı kalkar |
 | Galeri | `galeriGoster`, `galeriAlt` |
 
-> **Domain alınca `siteUrl`'i güncellemeyi unutmayın.** canonical, `og:url`, `og:image`,
-> JSON-LD linkleri, `sitemap.xml` ve `robots.txt` buradan üretilir. Boşken Vercel'in verdiği
-> `proje-adi.vercel.app` adresi kullanılır (yerelde boşsa sitemap üretilmez).
+> `siteUrl`'den üretilenler: canonical, `og:url`, `og:image`, JSON-LD linkleri, `sitemap.xml`,
+> `robots.txt` ve `.htaccess`'teki www/https yönlendirmelerinin hedefi.
 
 **Adres** sitenin her yerinde (sarı bant, footer, iletişim, SSS, JSON-LD) Google İşletme Profili ile
 birebir aynı yazılır: "Teknopark yanı, Yıldırım Beyazıt, Aşık Veysel Blv. No:69, 38140 Melikgazi/Kayseri".
@@ -71,23 +72,73 @@ npm run images   # oval header logosu, favicon.ico, apple-touch-icon, PWA ikonla
 npm run og       # assets/og-image.jpg (1200×630, Chrome gerekir)
 ```
 
-## Vercel'e deploy
+## Yayın: Güzel Hosting (cPanel) + GitHub Actions
 
-Kod GitHub'da: https://github.com/mustafag63/lazer-talas (`main` branch). `dist/` repoya girmez, Vercel kendisi build eder.
+Kod GitHub'da: https://github.com/mustafag63/lazer-talas (`main` branch). `dist/` repoya girmez.
+`main`'e her push'ta `.github/workflows/deploy.yml` çalışır: `npm ci` → `npm run build` →
+`dist/` içeriği FTPS ile hostingdeki `public_html/` klasörüne yüklenir. Sadece değişen dosyalar
+gider; neyin yüklendiği sunucudaki `.ftp-deploy-sync-state.json` dosyasında tutulur (silmeyin;
+`.htaccess` bu dosyayı dışarıya kapatır). Actions sekmesinde *Run workflow* ile elle de çalıştırılabilir.
 
-**Repoyu Vercel'e bağlamak (bir kez):**
-1. vercel.com'da GitHub hesabınızla giriş yapın.
-2. *Add New… > Project* → *Import Git Repository* → `mustafag63/lazer-talas` → *Import*.
-   (Repo listede yoksa *Adjust GitHub App Permissions* ile Vercel'e bu repoya erişim verin.)
-3. Ayarlara dokunmayın: Framework Preset "Other" kalabilir; build komutu (`npm run build`),
-   çıktı klasörü (`dist`) ve temiz URL'ler `vercel.json`'dan okunur. *Deploy*'a basın.
-4. Bundan sonra `main`'e her push otomatik yayına çıkar; diğer branch'ler önizleme adresi alır.
+**Secrets (bir kez):** GitHub'da repo → *Settings* → *Secrets and variables* → *Actions* →
+*New repository secret* ile şu üçünü ekleyin:
 
-**CLI ile:** `npm i -g vercel` → proje klasöründe `vercel` (önizleme) ve `vercel --prod` (yayın).
+| Secret | Değer |
+|---|---|
+| `FTP_SERVER` | FTP sunucusu, ör. `ftp.lazergamekayseri.com.tr` (Güzel Hosting'in verdiği adres; `ftp://` yazmadan) |
+| `FTP_USERNAME` | cPanel FTP kullanıcı adı |
+| `FTP_PASSWORD` | Bu kullanıcının şifresi |
 
-**Domain:** Vercel > Project > Settings > Domains'ten alan adını ekleyin, DNS kayıtlarını girin,
-ardından `config.js`'te `siteUrl`'i güncelleyip tekrar push edin. Sonra Google Search Console'a
-`https://alanadi.com/sitemap.xml` adresini gönderin.
+Şifre hiçbir dosyada yazmaz, sadece GitHub Secrets'ta durur. Secrets eksikse workflow hata vermez:
+build yapılır, yükleme adımı atlanır ve çalışmanın özetinde "Deploy atlandı: Secrets eksik" uyarısı görünür.
+
+> **Klasör:** workflow dosyaları `public_html/` altına yükler. Bu, cPanel'in ana FTP hesabı içindir
+> (FTP kökü ev dizini). Sadece `public_html` klasörünü gören ayrı bir FTP hesabı açtıysanız
+> `deploy.yml`'deki `server-dir: public_html/` satırını `server-dir: ./` yapın, yoksa site
+> `public_html/public_html/` altına gider.
+
+**İlk deploy'u kontrol etmek:**
+1. Secrets'ı ekledikten sonra Actions sekmesinde *Deploy (Güzel Hosting)* → *Run workflow*
+   (ya da `main`'e bir push). Çalışma yeşil tik almalı; "dist/ → public_html/" adımının
+   kaydında yüklenen dosyalar listelenir. İlk yükleme tüm dosyaları gönderir, sonrakiler sadece farkı.
+2. cPanel → *Dosya Yöneticisi* → `public_html`: `index.html`, `.htaccess` (gizli dosyaları
+   göster açık olmalı), `css/`, `js/`, `assets/` görünmeli. Eski bir `index.php`/`default.html`
+   varsa silin, yoksa ana sayfada o açılabilir.
+3. Tarayıcıda kontrol edin: `http://lazergamekayseri.com.tr/` açılmalı;
+   `/seanslar` sayfası açılmalı; `/seanslar.html` → `/seanslar`'a gitmeli; `/yok` → 404 sayfası;
+   `/.htaccess` → 403 (erişim yok).
+4. Hata alırsanız: *"530 Login incorrect"* → kullanıcı adı/şifre; *bağlantı zaman aşımı* →
+   `FTP_SERVER`; *TLS/sertifika hatası* → Güzel Hosting'de FTPS (FTP over TLS) açık mı sorun.
+
+**SSL kurulduktan sonra (HTTPS ve HSTS):** cPanel → *SSL/TLS Status* (AutoSSL / Let's Encrypt) ile
+sertifika kurulup `https://lazergamekayseri.com.tr` tarayıcıda kilit simgesiyle açılınca:
+1. `src/htaccess` dosyasında "HTTPS: SSL kurulunca…" başlığının altındaki 3 satırın başındaki
+   `# ` işaretini kaldırın. Bu, `http://` ve `www.` isteklerini tek 301 ile
+   `https://lazergamekayseri.com.tr`'ye yönlendirir.
+2. Birkaç gün sitenin https'te sorunsuz çalıştığını gördükten sonra aynı dosyada
+   `# Header always set Strict-Transport-Security` satırının başındaki `# ` işaretini kaldırın (HSTS).
+   HSTS açıldıktan sonra tarayıcılar 1 yıl boyunca siteye sadece https ile girer; SSL bozulursa
+   site açılmaz. Bu yüzden ikinci adım, birincisi oturduktan sonra.
+3. Commit + push; workflow yeni `.htaccess`'i yükler.
+
+`dist/.htaccess`'i elle düzenlemeyin: her build'de `src/htaccess`'ten yeniden üretilir.
+Hostingde Dosya Yöneticisi'nden yapılan değişiklik de bir sonraki deploy'da üzerine yazılır.
+
+**`.htaccess` ne yapıyor:** www → www'siz 301; temiz URL (iç rewrite + `.html` → 301); 404 sayfası;
+fontlar, görseller ve adı hash'li CSS/JS için 1 yıl `immutable` önbellek, HTML için `no-cache`;
+gzip sıkıştırma; güvenlik başlıkları (nosniff, X-Frame-Options, Referrer-Policy,
+Permissions-Policy, Content-Security-Policy); dizin listeleme kapalı; nokta ile başlayan dosyalara
+(.git, .env, .htaccess) erişim yok. `.well-known/` hariç, çünkü SSL doğrulaması onu kullanır.
+
+> **CSP:** site sadece kendi dosyalarını ve Google Haritalar iframe'ini yükleyebilir. Sayfalara
+> yeni bir dış servis (ör. analytics, YouTube) eklenirse `src/htaccess`'teki
+> Content-Security-Policy satırına o adres eklenmeli, yoksa tarayıcı engeller. Satır içi
+> script/style hash'leri build'de otomatik hesaplanır.
+
+> **Görsel önbelleği:** görseller 1 yıl önbellekte tutulduğu için build her görsel linkine
+> içeriğinden hesaplanan `?v=…` ekler. Görsel değişince adres de değişir, ziyaretçi yenisini görür.
+
+**Vercel kullanılmıyor.** Eski `vercel.json` kaldırıldı.
 
 ## Dosya yapısı
 
@@ -105,8 +156,10 @@ assets/brand/          Logo kaynağı ve türevleri (oval, yatay, kare)
 assets/icons/          favicon.ico (16/32 "LG" oval), apple-touch-icon, 192/512 ikonlar
 assets/gallery/        Galeri fotoğrafları (opt/ altı otomatik üretilir)
 assets/og-image.jpg    Paylaşım görseli
+src/htaccess           Apache ayarları şablonu → dist/.htaccess
+.github/workflows/     deploy.yml: main'e push → build → FTPS ile public_html/
 scripts/               images.mjs (sharp), og.mjs (Chrome), serve.mjs (önizleme)
-build.mjs              config + src → dist/
+build.mjs              config + src → dist/ (CSS/JS adları içerik hash'li)
 dist/                  Yayına çıkan çıktı (repoya eklenmez)
 ```
 
@@ -132,8 +185,8 @@ koşula göre çıkar. `{{PAGE_HEAD:üst başlık|başlık|açıklama}}` alt say
 - **Blacklight:** zeminler simsiyah değil, çok koyu morumsu (`--bg: #100c1a`). Hero'nun sağında mor sis ve
   daha belirgin ışınlar var; yazının olduğu sol taraf koyulaştırılarak okunurluk korunuyor.
 - **Puanlama animasyonu** gerçek ekipmana göre çizildi: yeleğin önünde 4 köşede 4 oval sensör, sırtın
-  ortasında aşağıya yakın 1 sensör, silahta tetiğin önünde yan boyunca uzanan sensör. Atışlar yeşil lazer.
-  "Vuruldu" anında yeleğin ışıkları söner, 7'den hızlandırılmış geri sayım gösterilir.
+  ortasında aşağıya yakın büyük dikdörtgen sensör, silahta tetiğin önünde yan boyunca uzanan sensör. Atışlar yeşil lazer.
+  "Vuruldu" anında yelek ve silah sensörleri söner, geri sayım bitince birlikte yanar, 7'den hızlandırılmış geri sayım gösterilir.
 - **Puanlama metni:** "Vurulan oyuncunun ışıkları 7 saniye söner." Animasyondaki 7 saniyelik
   geri sayım gösterim için hızlandırılmış (yaklaşık 3 sn).
 - **Animasyonlar:** hero'da masaüstünde 6 ışın ve 30 fps, mobilde 3 ışın ve 20 fps. Alt sayfa
