@@ -1,4 +1,5 @@
 # main'e her push'ta siteyi build edip Güzel Hosting'e (cPanel) FTPS ile yükler.
+# FTP hesabının kök dizini public_html olduğu için server-dir "./".
 # Sunucu bilgileri GitHub Secrets'tan gelir: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD.
 # Secrets tanımlı değilse deploy adımı hata vermeden atlanır.
 name: Deploy (Güzel Hosting)
@@ -46,7 +47,7 @@ jobs:
 
       - run: npm run build
 
-      - name: dist/ → public_html/ (FTPS, sadece değişen dosyalar)
+      - name: dist/ → hosting (FTPS, sadece değişen dosyalar)
         if: steps.secrets.outputs.ok == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
@@ -55,4 +56,4 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           local-dir: ./dist/
-          server-dir: public_html/
+          server-dir: ./

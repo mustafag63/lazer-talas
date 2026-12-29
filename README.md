@@ -76,7 +76,7 @@ npm run og       # assets/og-image.jpg (1200×630, Chrome gerekir)
 
 Kod GitHub'da: https://github.com/mustafag63/lazer-talas (`main` branch). `dist/` repoya girmez.
 `main`'e her push'ta `.github/workflows/deploy.yml` çalışır: `npm ci` → `npm run build` →
-`dist/` içeriği FTPS ile hostingdeki `public_html/` klasörüne yüklenir. Sadece değişen dosyalar
+`dist/` içeriği FTPS ile hostingdeki `public_html/` klasörüne (FTP hesabının kökü) yüklenir. Sadece değişen dosyalar
 gider; neyin yüklendiği sunucudaki `.ftp-deploy-sync-state.json` dosyasında tutulur (silmeyin;
 `.htaccess` bu dosyayı dışarıya kapatır). Actions sekmesinde *Run workflow* ile elle de çalıştırılabilir.
 
@@ -92,14 +92,13 @@ gider; neyin yüklendiği sunucudaki `.ftp-deploy-sync-state.json` dosyasında t
 Şifre hiçbir dosyada yazmaz, sadece GitHub Secrets'ta durur. Secrets eksikse workflow hata vermez:
 build yapılır, yükleme adımı atlanır ve çalışmanın özetinde "Deploy atlandı: Secrets eksik" uyarısı görünür.
 
-> **Klasör:** workflow dosyaları `public_html/` altına yükler. Bu, cPanel'in ana FTP hesabı içindir
-> (FTP kökü ev dizini). Sadece `public_html` klasörünü gören ayrı bir FTP hesabı açtıysanız
-> `deploy.yml`'deki `server-dir: public_html/` satırını `server-dir: ./` yapın, yoksa site
-> `public_html/public_html/` altına gider.
+> **Klasör:** kullanılan FTP hesabı doğrudan `public_html` klasörüne açılıyor (hesabın kökü
+> `public_html`), bu yüzden `deploy.yml`'de `server-dir: ./`. FTP hesabı değişir ve kökü ev dizini
+> olursa (cPanel ana hesabı gibi) bu satır `server-dir: public_html/` yapılmalı.
 
 **İlk deploy'u kontrol etmek:**
 1. Secrets'ı ekledikten sonra Actions sekmesinde *Deploy (Güzel Hosting)* → *Run workflow*
-   (ya da `main`'e bir push). Çalışma yeşil tik almalı; "dist/ → public_html/" adımının
+   (ya da `main`'e bir push). Çalışma yeşil tik almalı; "dist/ → hosting" adımının
    kaydında yüklenen dosyalar listelenir. İlk yükleme tüm dosyaları gönderir, sonrakiler sadece farkı.
 2. cPanel → *Dosya Yöneticisi* → `public_html`: `index.html`, `.htaccess` (gizli dosyaları
    göster açık olmalı), `css/`, `js/`, `assets/` görünmeli. Eski bir `index.php`/`default.html`
