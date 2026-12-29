@@ -447,7 +447,9 @@ a.rating:hover { color: var(--text); text-decoration-color: var(--yellow); }
 .info-cards div { background: var(--bg); padding: .95rem 1rem; }
 .info-cards dt { color: var(--muted); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
 .info-cards dd { margin: .3rem 0 0; font-weight: 600; line-height: 1.35; }
-.info-cards .ic-wide, .info-cards .ic-tel { grid-column: 1 / -1; }
+.info-cards .ic-wide, .info-cards .ic-tel, .info-cards .ic-extra { grid-column: 1 / -1; }
+.info-cards .ic-extra { background: var(--bg-2); box-shadow: inset 3px 0 0 var(--yellow); }
+.info-cards .ic-extra dd { color: var(--yellow); }
 @media (min-width: 760px) {
   .info-cards { grid-template-columns: repeat(3, 1fr); }
   .info-cards .ic-wide { grid-column: span 2; }
@@ -508,6 +510,7 @@ a.rating:hover { color: var(--text); text-decoration-color: var(--yellow); }
 .hub-card { position: relative; display: flex; flex-direction: column; gap: .6rem; height: 100%; padding: 1.6rem 1.5rem 1.7rem; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; transition: border-color .25s, transform .25s var(--ease); }
 .hub-card:hover { border-color: #504767; transform: translateY(-3px); }
 .hub-n { font: 800 1rem/1 var(--f-head); color: var(--yellow); letter-spacing: .1em; }
+.hub-badge { position: absolute; top: 1.35rem; right: 1.35rem; padding: .25rem .65rem; border: 1px solid rgba(255, 229, 0, .55); border-radius: 999px; color: var(--yellow); font-size: .78rem; font-weight: 600; letter-spacing: .04em; }
 .hub-t { font: 800 clamp(2rem, 4.5vw, 2.6rem)/1 var(--f-head); }
 .hub-d { color: var(--muted); max-width: 30rem; }
 .hub-a { margin-top: auto; padding-top: .5rem; font-size: 1.4rem; color: var(--yellow); transition: transform .25s var(--ease); }
@@ -527,6 +530,9 @@ a.rating:hover { color: var(--text); text-decoration-color: var(--yellow); }
 .who a { display: inline-flex; align-items: center; gap: .6rem; min-height: 3.25rem; padding: .55rem 1.25rem; border: 1px solid #3d3557; border-radius: 999px; font: 800 1.45rem/1 var(--f-head); text-decoration: none; transition: border-color .2s, color .2s, box-shadow .2s; }
 .who a::after { content: "→"; color: var(--yellow); font-size: 1.1rem; }
 .who a:hover { border-color: var(--yellow); color: var(--yellow); box-shadow: 0 0 16px -6px rgba(255, 229, 0, .7); }
+.who a.has-sub { border-radius: 1.6rem; padding-block: .6rem; }
+.who-sub { display: block; margin-top: .3rem; font: 500 .8rem/1.2 var(--f-body); color: var(--muted); }
+.who a:hover .who-sub { color: var(--text); }
 .who-guide { margin-top: 1.75rem; }
 
 /* ── Nasıl oynanır: arena ── */

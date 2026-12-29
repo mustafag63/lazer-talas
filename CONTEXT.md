@@ -38,13 +38,16 @@ Son güncelleme: 30 Aralık 2026
 - Aynı gün birden fazla grup: kesin söz verilmez → "3 salonumuz sayesinde planlama yapabiliyoruz; tarih ve saat için bizi arayın".
 - Şehir dışından mezuniyet grupları da geliyor (gerçek bir Google yorumuna dayanıyor; isim verilmeden kullanılır).
 - Hafta sonları yoğunluk **olabilir** → önceden aramak öneriliyor.
+- **Okul grupları:** her sınıf için **1 öğretmen ücretsiz**. Okullara özel fırsatlar ve indirimler var.
+- **Şirketler:** şirkete özel etkinlik formatı (sitede örnek olarak sadece: turnuva, takım düzeni, seans planı) ve özel indirimler var.
+- İndirim oranı, tutarı ve detayı **bilinmiyor** → rakam ya da yüzde yazılmaz; "detaylar / teklif için bizi arayın".
 
 **Önemli içerik kararları**
 - Site normal açık bir işletme gibi görünür. "Talas", "yakında", "yeni mekân", "geçici kapalı" ifadeleri **kullanılmaz** (Google profilinde hâlâ "geçici kapalı" olsa da).
 - Seans kartlarında fiyat yoksa fiyatla ilgili **hiçbir** yazı çıkmaz ("DM'den yazın" vb. yok).
 - Sahte müşteri yorumu yazılmaz; sadece Google puanı rozeti + yorum linki.
 - Tasarım: koyu, blacklight morumsu zemin, logodaki sarı vurgu rengi; "yapay zekâ yapmış" görünümünden kaçınılır.
-- **Bilinmeyen konular uydurulmaz:** fiyat, paket içeriği (pasta, süsleme, ikram, hediye), indirim, kampanya, kurumsal fatura/özel fiyat, kapasite rakamı. Bunlarda metin: "Detaylar ve size özel planlama için bizi arayın: 0552 112 00 38". Pasta/dışarıdan yiyecek → "arayın". Arenada fotoğraf/video → "çekim için uygun zamanı rezervasyonda konuşalım".
+- **Bilinmeyen konular uydurulmaz:** fiyat, paket içeriği (pasta, süsleme, ikram, hediye), indirim oranı/tutarı, kampanya, kurumsal fatura, kapasite rakamı. Bunlarda metin: "Detaylar ve size özel planlama için bizi arayın: 0552 112 00 38". Pasta/dışarıdan yiyecek → "arayın". Arenada fotoğraf/video → "çekim için uygun zamanı rezervasyonda konuşalım".
 - "Türkiye'nin ilk" ifadesi sayfa başına en fazla 1–2 kez; HTML'de ilk kullanımın yanında `<!-- KONTROL: "Türkiye'nin ilk" iddiası, belge işletme sahibinde -->` yorumu var.
 
 ---
@@ -56,11 +59,12 @@ Son güncelleme: 30 Aralık 2026
 - **Sayfalar (menüde):** `/` · `/nasil-oynanir` · `/seanslar` · `/etkinlikler` · `/ps5-loca` · `/sss` · `/iletisim` · `/404.html`. Galeri sayfası `assets/gallery/` boşken üretilmez.
 - **İçerik sayfaları (30.12.2026, menüde sekme değil; Etkinlikler kartlarından, ana sayfa "Kimler için?"den ve footer'daki "Etkinlikler ve rehber" sütunundan linkli):**
   - `/dogum-gunu`: Kayseri doğum günü mekanı, çocuk/genç/yetişkin doğum günü, sürpriz doğum günü
-  - `/okul-gezisi`: okul gezisi, sınıf etkinliği, mezuniyet, yıl sonu, karne
-  - `/sirket-etkinligi`: şirket etkinliği, team building, departmanlar arası turnuva, mesai sonrası
+  - `/okul-gezisi`: okul gezisi, sınıf etkinliği, mezuniyet, yıl sonu, karne ("Her sınıf için 1 öğretmen ücretsiz" Kısaca kutusunda, bilgi kartlarında, planlama rehberinde ve SSS'de; okullara özel fırsatlar ve indirimler)
+  - `/sirket-etkinligi`: şirket etkinliği, team building, departmanlar arası turnuva, mesai sonrası; "Şirketlere özel format ve indirimler" bölümü
   - `/kayseride-hafta-sonu-ne-yapilir`: rehber (kapalı alan, arkadaş, aile, akşam, kış/yağmur; Erciyes, Kale ve tarihi çarşı, Sultan Sazlığı, Kapadokya genel tanıtım; örnek planlar)
   - Her birinde: "Kısaca" özet kutusu (yapay zekâların ve rehberlerin alıntılayacağı kısım), bilgi kartları (3 salon, ortam, 3–24 kişi, 20/30/40 dk, 7 yaş ve üzeri, saatler, adres, telefon), soru başlıklı H2/H3'ler, sayfaya özel SSS + FAQPage, ilgili sayfalar, "Hemen Ara" + WhatsApp.
   - Hafta sonu rehberindeki genel Kayseri bilgileri HTML'de `<!-- KONTROL: işletme sahibi doğrulasın -->` ile işaretli.
+- Etkinlikler sayfasında okul ve şirket kartlarında "Özel fırsatlar" etiketi; ana sayfa "Kimler için?"de okul linkinin altında "Her sınıf için 1 öğretmen ücretsiz".
 - **Ana sayfa:** hero alt metni "Türkiye'nin ilk lazer tag'i, 2012'den beri Kayseri'de…", "Salonlarımız" (config `salonlar`: Salon 1/2/3 kartları + ortak özellik şeridi), "Kimler için?" (Doğum günü · Okul gezisi · Şirket etkinliği · Arkadaş grubu · Aile).
 - **SSS içeriği:** `src/faq.mjs` (sayfa başına liste). Sayfadaki `<details>` ve FAQPage JSON-LD aynı metinden üretilir.
 - **Değişken bilgiler:** hepsi `config.js` içinde (fiyatlar, telefon, whatsapp, adres, harita, saatler, googleYorumLinki, siteUrl, ps5Goster, galeri).

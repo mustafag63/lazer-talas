@@ -63,13 +63,13 @@ export default function faqs(c) {
       },
       {
         q: "Okul grupları gelebilir mi?",
-        a: "Evet, okul gezileri, sınıf etkinlikleri ve mezuniyet kutlamaları için gelebilirsiniz. Okul gezisi sayfamızda öğretmenler için bir planlama rehberi var.",
-        html: `Evet, okul gezileri, sınıf etkinlikleri ve mezuniyet kutlamaları için gelebilirsiniz. ${link("/okul-gezisi", "Okul gezisi sayfamızda")} öğretmenler için bir planlama rehberi var.`,
+        a: "Evet, okul gezileri, sınıf etkinlikleri ve mezuniyet kutlamaları için gelebilirsiniz. Her sınıf için 1 öğretmen ücretsiz; okullara özel fırsatlar ve indirimler var. Okul gezisi sayfamızda öğretmenler için bir planlama rehberi var.",
+        html: `Evet, okul gezileri, sınıf etkinlikleri ve mezuniyet kutlamaları için gelebilirsiniz. Her sınıf için 1 öğretmen ücretsiz; okullara özel fırsatlar ve indirimler var. ${link("/okul-gezisi", "Okul gezisi sayfamızda")} öğretmenler için bir planlama rehberi var.`,
       },
       {
         q: "Şirket etkinliği için uygun mu?",
-        a: "Evet. İki takım modu departmanlar arası maçlar için birebir; her gün 23:00'e kadar açık olduğumuz için mesai sonrasına da uyuyor. Ayrıntılar şirket etkinliği sayfamızda.",
-        html: `Evet. İki takım modu departmanlar arası maçlar için birebir; her gün 23:00'e kadar açık olduğumuz için mesai sonrasına da uyuyor. Ayrıntılar ${link("/sirket-etkinligi", "şirket etkinliği sayfamızda")}.`,
+        a: "Evet. İki takım modu departmanlar arası maçlar için birebir; her gün 23:00'e kadar açık olduğumuz için mesai sonrasına da uyuyor. Şirketlere özel format ve indirimler de var. Ayrıntılar şirket etkinliği sayfamızda.",
+        html: `Evet. İki takım modu departmanlar arası maçlar için birebir; her gün 23:00'e kadar açık olduğumuz için mesai sonrasına da uyuyor. Şirketlere özel format ve indirimler de var. Ayrıntılar ${link("/sirket-etkinligi", "şirket etkinliği sayfamızda")}.`,
       },
       ps5 && {
         q: "Oyun dışında vakit geçirebileceğimiz bir yer var mı?",
@@ -137,7 +137,13 @@ export default function faqs(c) {
       dark,
       {
         q: "Öğretmenler de oynayabilir mi?",
-        a: "Evet. 7 yaş ve üzeri herkes oynayabilir; öğretmenler öğrencilerle aynı oyuna katılabilir.",
+        a: "Evet. 7 yaş ve üzeri herkes oynayabilir; öğretmenler öğrencilerle aynı oyuna katılabilir. Her sınıf için 1 öğretmen ücretsizdir.",
+      },
+      { q: "Öğretmenler ücretli mi?", a: "Her sınıf için 1 öğretmen ücretsizdir." },
+      {
+        q: "Okullara indirim var mı?",
+        a: `Evet, okul gruplarına özel fırsatlar ve indirimler sunuyoruz. Detaylar için bizi arayın: ${tel}.`,
+        html: `Evet, okul gruplarına özel fırsatlar ve indirimler sunuyoruz. Detaylar için bizi arayın: ${telLink}.`,
       },
       hours && {
         q: "Hangi saatlerde gelebiliriz?",
@@ -169,9 +175,9 @@ export default function faqs(c) {
         a: "İki takım modunda departmanlar karşı karşıya oynar. Göğse isabet 200, sırta 100, silaha 50 puan; süre sonunda en çok puanı toplayan takım kazanır. Turnuvanın akışını rezervasyonda birlikte planlayalım.",
       },
       {
-        q: "Kurumsal fatura ve özel fiyat mümkün mü?",
-        a: call,
-        html: callHtml,
+        q: "Şirketlere özel format ve indirim var mı?",
+        a: `Evet. Şirketinize özel etkinlik formatı (turnuva, takım düzeni, seans planı) ve özel indirimler sunuyoruz. Grubunuza uygun teklif için bizi arayın: ${tel}.`,
+        html: `Evet. Şirketinize özel etkinlik formatı (turnuva, takım düzeni, seans planı) ve özel indirimler sunuyoruz. Grubunuza uygun teklif için bizi arayın: ${telLink}.`,
       },
       clothes,
       {

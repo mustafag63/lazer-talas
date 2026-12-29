@@ -5,7 +5,8 @@
 // inNav:  false → menüde sekme olarak görünmez (Etkinlikler altındaki sayfalar)
 // parent: breadcrumb'da üst sayfa (dosya adı); menüde o sekme aktif görünür
 // faq:    src/faq.mjs'teki SSS listesinin anahtarı (HTML + FAQPage JSON-LD)
-// card:   Etkinlikler sayfasındaki kart ve "ilgili sayfalar" linki için kısa metin
+// card:   Etkinlikler sayfasındaki kart ve "ilgili sayfalar" linki için kısa metin (badge: kartta küçük etiket)
+// info:   bilgi kartlarına bu sayfaya özel ek satır (geniş, vurgulu)
 // when:   sayfa hangi koşulda üretilir (yoksa her zaman)
 export default [
   {
@@ -66,7 +67,8 @@ export default [
     title: "Okul Gezisi ve Sınıf Etkinliği: Kayseri'de Lazer Tag | Lazer Game",
     description:
       "Kayseri'de okul gezisi, sınıf etkinliği ve mezuniyet için lazer tag: takım çalışması, strateji, ekran dışı eğlence. 3 salon, 7 yaş ve üzeri, {{HOURS_LOWER}}.",
-    card: { title: "Okul gezisi", desc: "Sınıf etkinliği, mezuniyet ve yıl sonu: öğretmenler için planlama rehberi" },
+    card: { title: "Okul gezisi", desc: "Sınıf etkinliği, mezuniyet ve yıl sonu: öğretmenler için planlama rehberi", badge: "Özel fırsatlar" },
+    info: { dt: "Öğretmen", dd: "Her sınıf için 1 öğretmen ücretsiz" },
   },
   {
     file: "sirket-etkinligi.html",
@@ -78,7 +80,7 @@ export default [
     title: "Şirket Etkinliği ve Team Building: Kayseri'de Lazer Tag | Lazer Game",
     description:
       "Kayseri'de şirket etkinliği ve team building için lazer tag: iki katlı labirentte strateji, departmanlar arası turnuva, mesai sonrası her gün 23:00'e kadar. 3–24 kişi.",
-    card: { title: "Şirket etkinliği", desc: "Team building, departmanlar arası turnuva, mesai sonrası etkinlik" },
+    card: { title: "Şirket etkinliği", desc: "Team building, departmanlar arası turnuva, mesai sonrası etkinlik", badge: "Özel fırsatlar" },
   },
   {
     file: "kayseride-hafta-sonu-ne-yapilir.html",

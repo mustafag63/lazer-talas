@@ -324,7 +324,7 @@ const eventPages = ["dogum-gunu.html", "okul-gezisi.html", "sirket-etkinligi.htm
 const HUB_CARDS = eventPages
   .map(
     (p, i) =>
-      `<li class="reveal"><a class="hub-card" href="${p.path}"><span class="hub-n">0${i + 1}</span><span class="hub-t">${esc(p.card.title)}</span><span class="hub-d">${esc(p.card.desc)}</span><span class="hub-a" aria-hidden="true">→</span></a></li>`
+      `<li class="reveal"><a class="hub-card" href="${p.path}"><span class="hub-n">0${i + 1}</span>${p.card.badge ? `<span class="hub-badge">${esc(p.card.badge)}</span>` : ""}<span class="hub-t">${esc(p.card.title)}</span><span class="hub-d">${esc(p.card.desc)}</span><span class="hub-a" aria-hidden="true">→</span></a></li>`
   )
   .join("");
 const EVENT_LINKS = eventPages.map((p) => `<li><a href="${p.path}">${esc(p.nav)}</a></li>`).join("");
@@ -336,7 +336,7 @@ const relatedFor = (p) =>
     .join("");
 
 // ── Bilgi kartları (etkinlik sayfaları ve rehber) ──
-const INFO_CARDS = `<dl class="info-cards">
+const infoCards = (extra) => `<dl class="info-cards">
   <div><dt>Salonlar</dt><dd>${salons.length} salon, iki katlı ve labirentli</dd></div>
   <div><dt>Ortam</dt><dd>Loş blacklight, müzik ve sis</dd></div>
   <div><dt>Kişi sayısı</dt><dd>Bir oyunda 3 ila 24 kişi</dd></div>
@@ -345,6 +345,7 @@ const INFO_CARDS = `<dl class="info-cards">
   ${hours.length ? `<div><dt>Saatler</dt><dd>${esc(HOURS_TEXT)}</dd></div>` : ""}
   <div class="ic-wide"><dt>Adres</dt><dd>${esc(ADDRESS_FULL)}</dd></div>
   <div class="ic-tel"><dt>Rezervasyon</dt><dd><a href="${telHref}">${esc(cfg.telefon)}</a></dd></div>
+  ${extra ? `<div class="ic-extra"><dt>${esc(extra.dt)}</dt><dd>${esc(extra.dd)}</dd></div>` : ""}
 </dl>`;
 
 // ── Salonlar (ana sayfa) ──
@@ -371,7 +372,7 @@ const crumbsLd = (p) => ({
 
 async function buildPage(p, { notFound = false } = {}) {
   const withCrumbs = !notFound && p.path !== "/";
-  const pageTokens = { ...common, FAQ: faqHtml(p.faq), RELATED: relatedFor(p), INFO_CARDS, HUB_CARDS, SALONS };
+  const pageTokens = { ...common, FAQ: faqHtml(p.faq), RELATED: relatedFor(p), INFO_CARDS: infoCards(p.info), HUB_CARDS, SALONS };
   const content = render(await readFile(path.join(root, "src/pages", p.file), "utf8"), pageTokens).replace(
     "<!--CRUMBS-->",
     withCrumbs ? crumbsHtml(p) : ""
@@ -499,6 +500,8 @@ const llms = [
   "- Kıyafet: rahat kıyafet, spor ayakkabı, yedek tişört",
   `- Ek hizmetler: ${cfg.ps5Goster ? "PS5 locaları, " : ""}atıştırmalık ve içecek satılan kafe köşesi`,
   "- Mekân klimalı ve havalandırmalı; ekipmanlar her oyundan önce kontrol edilir",
+  `- Okul grupları: her sınıf için 1 öğretmen ücretsiz; okullara özel fırsatlar ve indirimler var (detay için ${cfg.telefon})`,
+  `- Şirketler: şirkete özel etkinlik formatı (turnuva, takım düzeni, seans planı) ve özel indirimler (teklif için ${cfg.telefon})`,
   g.puan && `- Google: ${g.puan} puan, ${trNum.format(g.yorumSayisi)} yorum`,
   `- Kuruluş: ${cfg.kurulusYili}`,
   `- Instagram: ${cfg.instagram}`,
