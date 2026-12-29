@@ -59,7 +59,7 @@
         <h2 id="puan-baslik">Nereye vurursan o kadar puan</h2>
         <dl class="score-table">
           <div><dt>Göğüs <small>(yeleğin önü, 4 sensör)</small></dt><dd>200</dd></div>
-          <div><dt>Sırt <small>(arkada, 1 sensör)</small></dt><dd>100</dd></div>
+          <div><dt>Sırt <small>(arkada, büyük dikdörtgen sensör)</small></dt><dd>100</dd></div>
           <div><dt>Silah <small>(tetiğin önündeki sensör)</small></dt><dd>50</dd></div>
         </dl>
         <p class="score-rule">Vurulan oyuncunun ışıkları 7 saniye söner.</p>
@@ -86,11 +86,11 @@
             <text class="pts p-chest" x="70" y="70">+200</text>
             <text class="lbl" x="112" y="268">ÖN · GÖĞÜS</text>
           </g>
-          <!-- Yelek arka: ortada, aşağıya yakın tek sensör -->
+          <!-- Yelek arka: ortada, aşağıya yakın tek büyük dikdörtgen sensör -->
           <g transform="translate(258 20)">
             <path class="vest" d="M58 14h30q12 8 24 8t24-8h30l12 44 16 10-6 150q-76 24-152 0l-6-150 16-10z"/>
-            <ellipse class="sensor s-back" cx="112" cy="176" rx="26" ry="12" filter="url(#neon)"/>
-            <text class="pts p-back" x="112" y="150">+100</text>
+            <rect class="sensor s-back" x="66" y="148" width="92" height="48" rx="6" filter="url(#neon)"/>
+            <text class="pts p-back" x="112" y="138">+100</text>
             <text class="lbl" x="112" y="268">ARKA · SIRT</text>
           </g>
           <!-- Silah: sensör tetiğin önünde, sağ yan boyunca -->
@@ -105,7 +105,7 @@
           </g>
           <!-- Yeşil lazer atışları -->
           <line class="shot shot-chest" x1="300" y1="2" x2="82" y2="110" pathLength="1" filter="url(#beam)"/>
-          <line class="shot shot-back" x1="520" y1="2" x2="370" y2="196" pathLength="1" filter="url(#beam)"/>
+          <line class="shot shot-back" x1="520" y1="2" x2="370" y2="192" pathLength="1" filter="url(#beam)"/>
           <line class="shot shot-gun" x1="716" y1="2" x2="630" y2="161" pathLength="1" filter="url(#beam)"/>
         </svg>
         <figcaption class="score-status" aria-hidden="true">&nbsp;</figcaption>

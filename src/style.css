@@ -374,13 +374,13 @@ a.rating:hover { color: var(--text); text-decoration-color: var(--yellow); }
   .scoring .pts { font-size: 46px; }
   .scoring .lbl { font-size: 24px; letter-spacing: .06em; }
 }
-/* Adımlar: 1 göğüs, 2 sırt, 3 silah, 4 vuruldu (yeleğin ışıkları söner) */
+/* Adımlar: 1 göğüs, 2 sırt, 3 silah, 4 vuruldu (yelek ve silah sensörleri söner, geri sayım bitince birlikte yanar) */
 .scoring[data-step="1"] .shot-chest, .scoring[data-step="2"] .shot-back, .scoring[data-step="3"] .shot-gun { animation: shoot 1.3s ease-out forwards; }
 .scoring[data-step="1"] .s-chest, .scoring[data-step="2"] .s-back, .scoring[data-step="3"] .s-gun {
   fill: #fff; fill-opacity: 1; stroke: var(--yellow); transition-delay: .32s;
 }
 .scoring[data-step="1"] .p-chest, .scoring[data-step="2"] .p-back, .scoring[data-step="3"] .p-gun { opacity: 1; transition-delay: .32s; }
-.scoring[data-step="4"] .sensor:not(.s-gun) { fill: #2a2340; fill-opacity: 1; stroke: #3d3557; filter: none; }
+.scoring[data-step="4"] .sensor { fill: #2a2340; fill-opacity: 1; stroke: #3d3557; filter: none; }
 .scoring[data-step="4"] .vest { fill: #150f24; }
 .scoring[data-step="4"] .score-status { color: var(--pink); }
 /* Hareket kapalıysa: tüm sensörler ve puanlar sabit görünür */

@@ -31,7 +31,7 @@
         fig.dataset.step = "4";
         count = 7;
       }
-      status.textContent = `Vuruldu! Yeleğin ışıkları söndü: ${count} sn`;
+      status.textContent = `Vuruldu! Sensörler söndü: ${count} sn`;
       count -= 1;
       if (count === 0) {
         i = 0;
