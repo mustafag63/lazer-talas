@@ -17,7 +17,15 @@ ortak parçalardan (header, footer) ve sayfa içeriklerinden **tam statik HTML s
 | galeri.html | `/galeri` | Sadece `galeriGoster: true` **ve** fotoğraf varsa üretilir |
 | sss.html | `/sss` | FAQPage JSON-LD sadece burada |
 | iletisim.html | `/iletisim` | Adres, saatler, harita, iletişim kanalları |
+| dogum-gunu.html | `/dogum-gunu` | Doğum günü rehberi (menüde değil, Etkinlikler'den linkli) |
+| okul-gezisi.html | `/okul-gezisi` | Okul gezisi ve sınıf etkinliği rehberi |
+| sirket-etkinligi.html | `/sirket-etkinligi` | Şirket etkinliği ve team building rehberi |
+| kayseride-hafta-sonu-ne-yapilir.html | `/kayseride-hafta-sonu-ne-yapilir` | Kayseri'de hafta sonu rehberi |
 | 404.html | — | Bulunamayan adresler için (noindex) |
+
+Ayrıca `llms.txt` (yapay zekâ asistanları için düz metin özet) build'de config'ten üretilir.
+SSS'ler `src/faq.mjs` içinde: sayfadaki liste ve FAQPage JSON-LD aynı metinden çıkar.
+İşletme bilgilerinin doğrulanmış listesi ve içerik kuralları `CONTEXT.md`'de.
 
 Site Güzel Hosting'de (cPanel, Apache) yayında: https://lazergamekayseri.com.tr
 Build'in ürettiği `dist/.htaccess` temiz URL'leri sağlar: `seanslar.html` dosyası `/seanslar`
@@ -43,6 +51,7 @@ canonical ve sitemap de bu adresleri kullanır.
 | Harita koordinatları | `konum` (JSON-LD `geo`) |
 | PS5 Loca sayfası | `ps5Goster: false` → sayfa, menü linki ve sitemap kaydı kalkar |
 | Galeri | `galeriGoster`, `galeriAlt` |
+| Salon isimleri | `salonlar` (ana sayfadaki "Salonlarımız" kartları) |
 
 > `siteUrl`'den üretilenler: canonical, `og:url`, `og:image`, JSON-LD linkleri, `sitemap.xml`,
 > `robots.txt` ve `.htaccess`'teki www/https yönlendirmelerinin hedefi.

@@ -31,7 +31,7 @@
 {{PAGE_SCRIPTS}}
 {{JSONLD}}
 </head>
-<body class="page-{{SLUG}}">
+<body class="page-{{SLUG}}{{BODY_EXTRA}}">
 <a class="skip" href="#icerik">İçeriğe geç</a>
 
 <header class="site-header">
@@ -78,6 +78,10 @@
       <nav aria-label="Alt menü">
         <h2 class="footer-h">Sayfalar</h2>
         <ul class="footer-links">{{NAV_FOOTER}}</ul>
+      </nav>
+      <nav aria-label="Etkinlikler ve rehber">
+        <h2 class="footer-h">Etkinlikler ve rehber</h2>
+        <ul class="footer-links">{{EVENT_LINKS}}</ul>
       </nav>
     </div>
     <p class="footer-bottom">© {{YEAR}} Lazer Game Kayseri</p>

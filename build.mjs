@@ -15,6 +15,7 @@ const dist = path.join(root, "dist");
 const load = async (f) => (await import(pathToFileURL(path.join(root, f)).href + "?t=" + Date.now())).default;
 const cfg = await load("config.js");
 const pages = await load("src/pages.mjs");
+const faqSource = await load("src/faq.mjs");
 const exists = (p) => access(p).then(() => true, () => false);
 const warn = (m) => console.warn("  ! " + m);
 
@@ -46,6 +47,7 @@ const hours = (cfg.calismaSaatleri || []).filter((h) => h && h.acilis && h.kapan
 const dayTr = { Mo: "Pzt", Tu: "Sal", We: "Çar", Th: "Per", Fr: "Cum", Sa: "Cmt", Su: "Paz" };
 const hourLabel = (h) => h.etiket || h.gunler.map((d) => dayTr[d] || d).join(", ");
 const HOURS_TEXT = hours.map((h) => `${hourLabel(h)} ${h.acilis}–${h.kapanis}`).join(" · ");
+const HOURS_LOWER = HOURS_TEXT.charAt(0).toLocaleLowerCase("tr-TR") + HOURS_TEXT.slice(1);
 const HOURS_DL = hours.map((h) => `<div><dt>${esc(hourLabel(h))}</dt><dd>${esc(h.acilis)}–${esc(h.kapanis)}</dd></div>`).join("");
 
 // ── İkonlar (satır içi SVG, dekoratif) ──
@@ -118,55 +120,38 @@ const ctx = { photos };
 const active = pages.filter((p) => !p.when || p.when(cfg, ctx));
 const has = (file) => active.some((p) => p.file === file);
 
-// ── SSS (HTML ve JSON-LD aynı metinden) ──
-const faqs = [
-  {
-    q: "Kaç kişi oynayabilir?",
-    a: "Aynı anda en az 3, en fazla 24 kişi oynayabilir. İki takım halinde ya da herkes tek (herkes herkese karşı) oynanır.",
-  },
-  { q: "Yaş sınırı var mı?", a: "7'den 70'e herkes oynayabilir; oyun 7 yaş ve üzeri için uygun." },
-  {
-    q: "Ne giymeliyim?",
-    a: "Rahat kıyafetler ve spor ayakkabı en iyisi. Arenada bolca koşuluyor ve terletiyor, yanınıza yedek bir tişört almanızı öneririz.",
-  },
-  {
-    q: "Puanlama nasıl?",
-    a: "Rakibin göğsüne (ön taraf) isabet 200, sırtına 100, silahına 50 puan. Vurulan oyuncunun ışıkları 7 saniye söner. Süre sonunda en çok puanı toplayan kazanır.",
-  },
-  {
-    q: "Seanslar ne kadar sürüyor?",
-    a:
-      "20, 30 ve 40 dakikalık seanslarımız var." +
-      (priced.length ? " Kişi başı fiyatlar: " + priced.map((m) => `${m} dakika ${fmtPrice(cfg.fiyatlar[m])}`).join(", ") + "." : ""),
-  },
-  {
-    q: "Rezervasyon nasıl yapılır?",
-    a: `Rezervasyon için ${cfg.telefon}'i arayabilir${wa ? " ya da WhatsApp'tan yazabilirsiniz" : "siniz"}.`,
-    html: `Rezervasyon için <a href="${telHref}">${esc(cfg.telefon)}</a>'i arayabilir${
-      wa ? ` ya da <a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp'tan yazabilirsiniz</a>` : "siniz"
-    }.`,
-  },
-  hours.length && { q: "Çalışma saatleriniz nedir?", a: `${HOURS_TEXT} arası açığız.` },
-  {
-    q: "Arena tamamen karanlık mı?",
-    a: "Hayır, arenalar loş blacklight ışığıyla aydınlatılıyor. Çocuklar ve karanlıktan çekinenler de rahatça oynayabilir.",
-  },
-  { q: "Neredesiniz?", a: `${ADDRESS_FULL}.` },
-  cfg.ps5Goster && {
-    q: "Oyun dışında vakit geçirebileceğimiz bir yer var mı?",
-    a: "Evet. PS5 localarımız ve atıştırmalık ile içecek satılan bir kafe köşemiz var.",
-  },
-].filter(Boolean);
-const FAQ = faqs.map((f) => `<details><summary>${esc(f.q)}</summary><p>${f.html || esc(f.a)}</p></details>`).join("");
+// ── SSS (HTML ve JSON-LD aynı metinden, src/faq.mjs) ──
+const salons = (cfg.salonlar || []).filter((x) => x && x.ad);
+const faqSets = faqSource({
+  tel: cfg.telefon,
+  telLink: `<a href="${telHref}">${esc(cfg.telefon)}</a>`,
+  wa: Boolean(wa),
+  waLink: wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp'tan yazabilirsiniz</a>` : "",
+  hours: HOURS_TEXT,
+  hoursLower: HOURS_LOWER,
+  address: ADDRESS_FULL,
+  ps5: Boolean(cfg.ps5Goster),
+  salons: salons.length,
+  sessionsAnswer:
+    "20, 30 ve 40 dakikalık seanslarımız var." +
+    (priced.length ? " Kişi başı fiyatlar: " + priced.map((m) => `${m} dakika ${fmtPrice(cfg.fiyatlar[m])}`).join(", ") + "." : ""),
+});
+for (const k of Object.keys(faqSets)) faqSets[k] = faqSets[k].filter(Boolean);
+const faqList = (key) => {
+  if (!key) return [];
+  if (!faqSets[key]) throw new Error("src/faq.mjs içinde SSS listesi yok: " + key);
+  return faqSets[key];
+};
+const faqHtml = (key) => faqList(key).map((f) => `<details><summary>${esc(f.q)}</summary><p>${f.html || esc(f.a)}</p></details>`).join("");
 
 // ── Ana sayfa "daha fazlası" listesi ──
 const moreText = {
   "nasil-oynanir.html": "Kurallar, oyun modları ve puanlama",
   "seanslar.html": "20, 30 ve 40 dakikalık seanslar",
-  "etkinlikler.html": "Doğum günü, okul, şirket, arkadaş grupları",
+  "etkinlikler.html": "Doğum günü, okul gezisi, şirket etkinliği, hafta sonu rehberi",
   "ps5-loca.html": "PS5 locaları ve kafe köşesi",
   "galeri.html": "Arenadan fotoğraflar",
-  "sss.html": "Yaş, kıyafet, rezervasyon ve diğer sorular",
+  "sss.html": "Yaş, salonlar, kıyafet, rezervasyon ve diğer sorular",
   "iletisim.html": "Adres, harita ve çalışma saatleri",
 };
 const MORE_LINKS = active
@@ -180,11 +165,16 @@ const business = {
   "@type": "AmusementPark",
   ...(base && { "@id": base + "/#isletme", url: base + "/" }),
   name: cfg.ad,
-  description: "Kayseri'de 2012'den beri lazer tag: blacklight ışıklı labirent arenalar, müzik ve sis eşliğinde.",
+  description: `Türkiye'nin ilk lazer tag'i; 2012'den beri Kayseri'de. ${salons.length} adet iki katlı, labirentli blacklight salonda müzik ve sis eşliğinde 20, 30 ve 40 dakikalık lazer tag seansları. Bir oyunda 3 ila 24 kişi, 7 yaş ve üzeri herkes için.`,
   logo: abs("/assets/brand/logo-512.jpg"),
   image: [abs("/assets/og-image.jpg"), abs("/assets/brand/logo-512.jpg")],
   telephone: telIntl,
-  foundingDate: String(cfg.kurulusYili),
+  foundingDate: cfg.kurulusTarihi || String(cfg.kurulusYili),
+  isAccessibleForFree: false,
+  audience: { "@type": "PeopleAudience", suggestedMinAge: 7 },
+  amenityFeature: ["Blacklight arena", "İki katlı labirent", "Sis efekti", "Müzik", "Kafe köşesi", cfg.ps5Goster && "PS5 loca"]
+    .filter(Boolean)
+    .map((name) => ({ "@type": "LocationFeatureSpecification", name, value: true })),
   sameAs: [cfg.instagram, cfg.facebook].filter(Boolean),
   ...(a.sokak && {
     address: {
@@ -211,11 +201,11 @@ const business = {
     })),
   }),
 };
-const faqLd = {
+const faqLd = (key) => ({
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-};
+  mainEntity: faqList(key).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+});
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`;
 
 // ── CSS: küçültülür, içerik hash'iyle adlandırılır (uzun süre önbellek) ──
@@ -257,6 +247,7 @@ async function versionAssets(text) {
 // ── Şablon motoru ──
 const pageHead = (eyebrow, title, lead) => `  <section class="page-head" aria-labelledby="sayfa-baslik">
     <div class="wrap">
+      <!--CRUMBS-->
       <p class="eyebrow">${eyebrow}</p>
       <h1 id="sayfa-baslik">${title}</h1>
       ${lead ? `<p class="lead">${lead}</p>` : ""}
@@ -302,24 +293,89 @@ const common = {
   HOURS_DL,
   MAP_EMBED: esc(cfg.haritaEmbed),
   MAP_LINK: esc(cfg.haritaLinki),
+  HOURS_LOWER: esc(HOURS_LOWER),
   SESSIONS,
-  FAQ,
   GALLERY_GRID,
   MORE_LINKS,
   LOGO: logo(false),
   LOGO_FOOTER: logo(true),
   YEAR_FOUNDED: String(cfg.kurulusYili),
+  SALON_COUNT: String(salons.length),
   YEAR: String(new Date().getFullYear()),
 };
 
 const layout = await readFile(path.join(root, "src/layout.html"), "utf8");
+// Menü: sadece sekme sayfaları. Alt sayfadayken üst sekmesi aktif (aria-current="true").
 const navFor = (current) =>
   active
-    .map((p) => `<li><a href="${p.path}"${p === current ? ' aria-current="page"' : ""}>${esc(p.nav)}</a></li>`)
+    .filter((p) => p.inNav !== false)
+    .map((p) => {
+      const cur = p === current ? ' aria-current="page"' : current && current.parent === p.file ? ' aria-current="true"' : "";
+      return `<li><a href="${p.path}"${cur}>${esc(p.nav)}</a></li>`;
+    })
+    .join("");
+const byFile = (f) => active.find((p) => p.file === f);
+const urlOf = (p) => (p.path === "/" ? base + "/" : base + p.path);
+
+// ── Etkinlik sayfaları ve rehber (Etkinlikler kartları, footer, ilgili sayfalar) ──
+const eventPages = ["dogum-gunu.html", "okul-gezisi.html", "sirket-etkinligi.html", "kayseride-hafta-sonu-ne-yapilir.html"]
+  .map(byFile)
+  .filter(Boolean);
+const HUB_CARDS = eventPages
+  .map(
+    (p, i) =>
+      `<li class="reveal"><a class="hub-card" href="${p.path}"><span class="hub-n">0${i + 1}</span><span class="hub-t">${esc(p.card.title)}</span><span class="hub-d">${esc(p.card.desc)}</span><span class="hub-a" aria-hidden="true">→</span></a></li>`
+  )
+  .join("");
+const EVENT_LINKS = eventPages.map((p) => `<li><a href="${p.path}">${esc(p.nav)}</a></li>`).join("");
+const relatedPool = [...eventPages, ...["nasil-oynanir.html", "seanslar.html", "iletisim.html"].map(byFile).filter(Boolean)];
+const relatedFor = (p) =>
+  relatedPool
+    .filter((r) => r !== p)
+    .map((r) => `<li><a href="${r.path}"><span class="rel-t">${esc(r.card.title)}</span><span class="rel-d">${esc(r.card.desc)}</span></a></li>`)
     .join("");
 
+// ── Bilgi kartları (etkinlik sayfaları ve rehber) ──
+const INFO_CARDS = `<dl class="info-cards">
+  <div><dt>Salonlar</dt><dd>${salons.length} salon, iki katlı ve labirentli</dd></div>
+  <div><dt>Ortam</dt><dd>Loş blacklight, müzik ve sis</dd></div>
+  <div><dt>Kişi sayısı</dt><dd>Bir oyunda 3 ila 24 kişi</dd></div>
+  <div><dt>Seanslar</dt><dd>20, 30 ya da 40 dakika</dd></div>
+  <div><dt>Yaş</dt><dd>7 yaş ve üzeri</dd></div>
+  ${hours.length ? `<div><dt>Saatler</dt><dd>${esc(HOURS_TEXT)}</dd></div>` : ""}
+  <div class="ic-wide"><dt>Adres</dt><dd>${esc(ADDRESS_FULL)}</dd></div>
+  <div class="ic-tel"><dt>Rezervasyon</dt><dd><a href="${telHref}">${esc(cfg.telefon)}</a></dd></div>
+</dl>`;
+
+// ── Salonlar (ana sayfa) ──
+const SALONS = salons
+  .map((x, i) => `<li class="salon reveal"><span class="salon-n" aria-hidden="true">${i + 1}</span><h3>${esc(x.ad)}</h3></li>`)
+  .join("");
+
+// ── Breadcrumb (görünür + BreadcrumbList JSON-LD); ana sayfa ve 404'te yok ──
+const trail = (p) => {
+  const items = [{ name: "Ana Sayfa", page: byFile("index.html") }];
+  if (p.parent && byFile(p.parent)) items.push({ name: byFile(p.parent).nav, page: byFile(p.parent) });
+  items.push({ name: p.nav, page: p });
+  return items;
+};
+const crumbsHtml = (p) =>
+  `<nav class="crumbs" aria-label="Sayfa konumu"><ol>${trail(p)
+    .map((it, i, arr) => (i === arr.length - 1 ? `<li><span aria-current="page">${esc(it.name)}</span></li>` : `<li><a href="${it.page.path}">${esc(it.name)}</a></li>`))
+    .join("")}</ol></nav>`;
+const crumbsLd = (p) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: trail(p).map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: urlOf(it.page) })),
+});
+
 async function buildPage(p, { notFound = false } = {}) {
-  const content = render(await readFile(path.join(root, "src/pages", p.file), "utf8"), common);
+  const withCrumbs = !notFound && p.path !== "/";
+  const pageTokens = { ...common, FAQ: faqHtml(p.faq), RELATED: relatedFor(p), INFO_CARDS, HUB_CARDS, SALONS };
+  const content = render(await readFile(path.join(root, "src/pages", p.file), "utf8"), pageTokens).replace(
+    "<!--CRUMBS-->",
+    withCrumbs ? crumbsHtml(p) : ""
+  );
   const title = render(p.title, common);
   const description = render(p.description, common);
   const url = p.path === "/" ? base + "/" : base + p.path;
@@ -334,8 +390,12 @@ async function buildPage(p, { notFound = false } = {}) {
     CSS_HREF: `/css/${cssName}`,
     MAIN_SCRIPT: scriptTag("main.js"),
     PAGE_SCRIPTS: (p.scripts || []).map(scriptTag).join("\n"),
-    JSONLD: notFound ? "" : ld(business) + (p.faq ? "\n" + ld(faqLd) : ""),
+    JSONLD: notFound
+      ? ""
+      : [ld(business), withCrumbs && base && ld(crumbsLd(p)), p.faq && ld(faqLd(p.faq))].filter(Boolean).join("\n"),
     SLUG: p.file.replace(/\.html$/, ""),
+    BODY_EXTRA: p.inNav === false ? " is-article" : "",
+    EVENT_LINKS,
     NAV: navFor(p),
     NAV_FOOTER: navFor(null),
     CONTENT: content,
@@ -415,6 +475,43 @@ if (base) {
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
   );
 }
+
+// ── llms.txt: yapay zekâ asistanları için düz metin özet (config'ten üretilir) ──
+const llmsDesc = (p) => render(p.description, common).replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+const llms = [
+  `# ${cfg.ad}`,
+  "",
+  `> ${cfg.ad}, ${cfg.kurulusYili}'den beri Kayseri'de hizmet veren, Türkiye'nin ilk lazer tag işletmesidir. ${salons.length} adet iki katlı, labirentli blacklight salonunda müzik ve sis eşliğinde 20, 30 ve 40 dakikalık seanslar sunar. Bir oyunda 3 ila 24 kişi oynar; 7 yaş ve üzeri herkes için uygundur. Doğum günleri, okul gezileri, şirket etkinlikleri, arkadaş grupları ve aileler için rezervasyon telefonla yapılır.`,
+  "",
+  "## Temel bilgiler",
+  "",
+  `- Adres: ${ADDRESS_FULL}`,
+  cfg.haritaLinki && `- Harita: ${cfg.haritaLinki}`,
+  hours.length && `- Çalışma saatleri: ${HOURS_TEXT}`,
+  `- Rezervasyon (öncelikli): telefon ${cfg.telefon}`,
+  wa && `- WhatsApp: ${cfg.whatsapp}`,
+  `- Salonlar: ${salons.length} salon; hepsi iki katlı, labirentli, loş blacklight ışıklı (tamamen karanlık değil), müzik ve sis efektli`,
+  "- Seanslar: 20, 30 ve 40 dakika" + (priced.length ? "; kişi başı " + priced.map((m) => `${m} dk ${fmtPrice(cfg.fiyatlar[m])}`).join(", ") : ""),
+  "- Oyuncu sayısı: bir oyunda en az 3, en fazla 24 kişi",
+  "- Yaş: 7 yaş ve üzeri",
+  "- Oyun modları: iki takım ya da herkes tek (herkes herkese karşı)",
+  "- Puanlama: göğüs (yeleğin önü) 200, sırt 100, silah 50 puan; vurulan oyuncunun ışıkları 7 saniye söner",
+  "- Kıyafet: rahat kıyafet, spor ayakkabı, yedek tişört",
+  `- Ek hizmetler: ${cfg.ps5Goster ? "PS5 locaları, " : ""}atıştırmalık ve içecek satılan kafe köşesi`,
+  "- Mekân klimalı ve havalandırmalı; ekipmanlar her oyundan önce kontrol edilir",
+  g.puan && `- Google: ${g.puan} puan, ${trNum.format(g.yorumSayisi)} yorum`,
+  `- Kuruluş: ${cfg.kurulusYili}`,
+  `- Instagram: ${cfg.instagram}`,
+  `- Facebook: ${cfg.facebook}`,
+  "",
+  "## Sayfalar",
+  "",
+  ...active.map((p) => `- [${p.nav}](${urlOf(p)}): ${llmsDesc(p)}`),
+  "",
+]
+  .filter((l) => l !== false && l !== undefined && l !== null && l !== 0)
+  .join("\n");
+if (base) await writeFile(path.join(dist, "llms.txt"), llms);
 
 const skipped = pages.filter((p) => !active.includes(p)).map((p) => p.file);
 console.log(`✓ dist/ hazır: ${active.length} sayfa${base ? " · " + base : ""}`);

@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  Lazer Game Kayseri — site ayarları
-//  Değişen her bilgi burada. Düzenledikten sonra `npm run build`
-//  (Vercel'de push yeterli, build otomatik çalışır).
+//  Değişen her bilgi burada. Düzenledikten sonra `npm run release`
+//  ve zip'i cPanel'e yükleyin (README > Siteyi güncelleme).
 // ─────────────────────────────────────────────────────────────
 
 export default {
@@ -11,6 +11,12 @@ export default {
 
   ad: "Lazer Game Kayseri",
   kurulusYili: 2012,
+  kurulusTarihi: "2012-06-01", // JSON-LD foundingDate
+
+  // ── Salonlar ──
+  // Üçü de iki katlı, labirentli, blacklight ışıklı; müzik ve sis efektli.
+  // Salonlara isim verilirse buradan değiştirin (ana sayfadaki "Salonlarımız" kartları).
+  salonlar: [{ ad: "Salon 1" }, { ad: "Salon 2" }, { ad: "Salon 3" }],
 
   // ── İletişim ──
   // Rezervasyonda telefon öncelikli: ana buton her yerde "Hemen Ara".
