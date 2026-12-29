@@ -1,0 +1,23 @@
+# Bağımlılıklar ve build çıktısı (Vercel build eder)
+node_modules/
+dist/
+.vercel/
+
+# Ortam ve gizli dosyalar
+.env
+.env.*
+*.pem
+*.key
+
+# Sistem / araç dosyaları
+.DS_Store
+Thumbs.db
+*.log
+.playwright-mcp/
+.idea/
+.vscode/
+
+# Orijinal logo dosyası: kopyası assets/brand/logo-kaynak.jpg olarak repoda
+/lazer-yenilogo.jpg
+
+# Galeri kaynak fotoğrafları repoya girer; opt/ çıktısı da girer (build sharp gerektirmesin)

@@ -1,0 +1,14 @@
+{
+  "name": "lazer-game-kayseri",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && node scripts/serve.mjs",
+    "images": "node scripts/images.mjs",
+    "og": "node scripts/og.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}

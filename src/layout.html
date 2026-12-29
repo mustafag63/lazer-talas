@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<meta name="theme-color" content="#100c1a">
+{{ROBOTS}}
+{{CANONICAL}}
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:site_name" content="Lazer Game Kayseri">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+{{OG_URL}}
+<meta property="og:image" content="{{OG_IMAGE}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lazer Game Kayseri logosu ve lazer ışınları">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon-48.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/fonts/bsd-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{CSS_HREF}}">
+<script>document.documentElement.className = "js";</script>
+<script src="/js/main.js" defer></script>
+{{PAGE_SCRIPTS}}
+{{JSONLD}}
+</head>
+<body class="page-{{SLUG}}">
+<a class="skip" href="#icerik">İçeriğe geç</a>
+
+<header class="site-header">
+  <div class="wrap-full header-top">
+    <a class="brand" href="/">{{LOGO}}</a>
+    <div class="header-actions">
+      {{CALL_BTN_SM}}
+      {{WA_BTN_SM}}
+    </div>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+      <span class="menu-bars" aria-hidden="true"></span><span class="menu-label">Menü</span>
+    </button>
+  </div>
+  <nav class="site-nav" id="site-nav" aria-label="Ana menü">
+    <div class="wrap-full">
+      <ul class="tabs">{{NAV}}</ul>
+      <div class="nav-actions">{{CALL_BTN}}{{WA_BTN}}</div>
+    </div>
+  </nav>
+</header>
+
+<main id="icerik">
+{{CONTENT}}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        {{LOGO_FOOTER}}
+        <p>{{YEAR_FOUNDED}}'den beri Kayseri'de lazer tag.</p>
+      </div>
+      <div>
+        <h2 class="footer-h">Adres</h2>
+        <address>{{ADDRESS_FULL}}</address>
+        <p>{{HOURS_TEXT}}</p>
+      </div>
+      <div>
+        <h2 class="footer-h">Rezervasyon</h2>
+        <p><a href="{{TEL_HREF}}">{{PHONE}}</a></p>
+        {{#if WA}}<p><a href="{{WA}}" target="_blank" rel="noopener">WhatsApp'tan yaz</a></p>{{/if}}
+        <p class="footer-social"><a href="{{IG}}" target="_blank" rel="noopener">Instagram</a> · <a href="{{FB}}" target="_blank" rel="noopener">Facebook</a></p>
+      </div>
+      <nav aria-label="Alt menü">
+        <h2 class="footer-h">Sayfalar</h2>
+        <ul class="footer-links">{{NAV_FOOTER}}</ul>
+      </nav>
+    </div>
+    <p class="footer-bottom">© {{YEAR}} Lazer Game Kayseri</p>
+  </div>
+</footer>
+
+<a class="btn btn-primary call-sticky" href="{{TEL_HREF}}">{{ICON_PHONE}}Hemen Ara: {{PHONE}}</a>
+</body>
+</html>

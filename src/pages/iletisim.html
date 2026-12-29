@@ -1,0 +1,24 @@
+  {{PAGE_HEAD:İletişim ve konum|Bize ulaşın|Rezervasyon için en hızlısı aramak. WhatsApp'tan da yazabilirsiniz.}}
+
+  <section class="section" aria-label="Adres, harita ve iletişim">
+    <div class="wrap contact-grid">
+      <div class="card place reveal">
+        <h2>Adres</h2>
+        <address>{{ADDRESS_FULL}}</address>
+        <dl class="hours">{{HOURS_DL}}</dl>
+        <a class="btn btn-ghost" href="{{MAP_LINK}}" target="_blank" rel="noopener">{{ICON_PIN}}Yol tarifi al</a>
+      </div>
+      <div class="card map reveal">
+        <iframe src="{{MAP_EMBED}}" title="Lazer Game Kayseri konumu" style="border:0" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+      <div class="card reveal">
+        <h2 class="sr-only">İletişim kanalları</h2>
+        <ul class="contact-list">
+          <li><a href="{{TEL_HREF}}">{{ICON_PHONE}}<span><small>Telefon · rezervasyon</small>{{PHONE}}</span></a></li>
+          {{#if WA}}<li><a href="{{WA}}" target="_blank" rel="noopener">{{ICON_WA}}<span><small>WhatsApp</small>{{PHONE}}</span></a></li>{{/if}}
+          <li><a href="{{IG}}" target="_blank" rel="noopener">{{ICON_IG}}<span><small>Instagram</small>@{{IG_HANDLE}}</span></a></li>
+          <li><a href="{{FB}}" target="_blank" rel="noopener">{{ICON_FB}}<span><small>Facebook</small>Lazer Game</span></a></li>
+        </ul>
+      </div>
+    </div>
+  </section>

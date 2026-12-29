@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "BSD"; src: url(../fonts/bsd-latin.woff2) format("woff2"); font-weight: 100 900; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+  @font-face { font-family: "BSD"; src: url(../fonts/bsd-latin-ext.woff2) format("woff2"); font-weight: 100 900; unicode-range: U+0100-02BA, U+20A0-20C4; }
+  @font-face { font-family: "Fig"; src: url(../fonts/figtree-latin.woff2) format("woff2"); font-weight: 300 900; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+  @font-face { font-family: "Fig"; src: url(../fonts/figtree-latin-ext.woff2) format("woff2"); font-weight: 300 900; unicode-range: U+0100-02BA, U+20A0-20C4; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body { background: #08090d; color: #eeede8; font-family: Fig, sans-serif; position: relative; }
+  .fog { position: absolute; border-radius: 50%; }
+  .f1 { width: 900px; height: 900px; right: -250px; top: -380px; background: radial-gradient(closest-side, rgba(138,92,255,.22), transparent 70%); }
+  .f2 { width: 700px; height: 700px; right: 80px; top: 180px; background: radial-gradient(closest-side, rgba(61,139,255,.14), transparent 70%); }
+  svg.beams { position: absolute; inset: 0; }
+  .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,9,13,.0) 0%, rgba(8,9,13,.0) 40%, rgba(8,9,13,.55) 60%, rgba(8,9,13,.85) 100%); }
+  .logo { position: absolute; left: 72px; top: 105px; width: 420px; height: 420px; border-radius: 14px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.06); }
+  .text { position: absolute; left: 560px; right: 64px; top: 140px; }
+  .kicker { display: flex; align-items: center; gap: 14px; font-size: 24px; font-weight: 600; color: #a7aab4; letter-spacing: .03em; }
+  .kicker::before { content: ""; width: 40px; height: 3px; background: #ff2e7e; box-shadow: 0 0 12px #ff2e7e; }
+  h1 { font-family: BSD, sans-serif; font-weight: 800; font-size: 104px; line-height: .88; margin: 22px 0 0; text-transform: uppercase; }
+  h1 span { color: #ffe500; }
+  .band { position: absolute; left: 0; right: 0; bottom: 0; height: 66px; background: #ffe500; color: #121212; display: flex; align-items: center; padding: 0 72px; font-size: 26px; gap: 14px; }
+  .band b { font-weight: 700; }
+  .band i { width: 12px; height: 12px; border-radius: 50%; background: #ff2e7e; }
+  .band .wa { margin-left: auto; font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="fog f1"></div><div class="fog f2"></div>
+  <svg class="beams" width="1200" height="630" viewBox="0 0 1200 630">
+    <defs>
+      <linearGradient id="gp" x1="0" x2="1"><stop offset="0" stop-color="#ff2e7e" stop-opacity="0"/><stop offset=".5" stop-color="#ff2e7e" stop-opacity=".9"/><stop offset="1" stop-color="#ff2e7e" stop-opacity="0"/></linearGradient>
+      <linearGradient id="gv" x1="0" x2="1"><stop offset="0" stop-color="#8a5cff" stop-opacity="0"/><stop offset=".5" stop-color="#8a5cff" stop-opacity=".85"/><stop offset="1" stop-color="#8a5cff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#3d8bff" stop-opacity="0"/><stop offset=".5" stop-color="#3d8bff" stop-opacity=".8"/><stop offset="1" stop-color="#3d8bff" stop-opacity="0"/></linearGradient>
+      <filter id="glow" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+    </defs>
+    <g filter="url(#glow)" opacity=".55">
+      <line x1="300" y1="-40" x2="1250" y2="560" stroke="url(#gp)" stroke-width="7"/>
+      <line x1="500" y1="680" x2="1260" y2="40" stroke="url(#gv)" stroke-width="7"/>
+      <line x1="700" y1="-20" x2="1100" y2="680" stroke="url(#gb)" stroke-width="6"/>
+    </g>
+    <line x1="300" y1="-40" x2="1250" y2="560" stroke="url(#gp)" stroke-width="1.6"/>
+    <line x1="500" y1="680" x2="1260" y2="40" stroke="url(#gv)" stroke-width="1.6"/>
+    <line x1="700" y1="-20" x2="1100" y2="680" stroke="url(#gb)" stroke-width="1.4"/>
+  </svg>
+  <div class="shade"></div>
+  <img class="logo" src="../assets/brand/logo-kaynak.jpg" alt="">
+  <div class="text">
+    <div class="kicker">Kayseri · 2012'den beri</div>
+    <h1>Işıklar söner, <span>oyun başlar.</span></h1>
+  </div>
+  <div class="band"><b>Her gün 12:00–23:00</b><i></i><span>Melikgazi / Kayseri</span><span class="wa">Hemen Ara: 0552 112 00 38</span></div>
+</body>
+</html>

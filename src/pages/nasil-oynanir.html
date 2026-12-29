@@ -1,0 +1,121 @@
+  {{PAGE_HEAD:Nasıl oynanır|Kurallar basit, gerisi refleks.|Blacklight ışıklı labirent arenalar, müzik ve sis eşliğinde. Yeleğini giy, tarafını seç, rakibin sensörlerini vur. Puanlama aşağıda.}}
+
+  <section class="section" aria-labelledby="adim-baslik">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Adım adım</p>
+        <h2 id="adim-baslik">Dört adımda oyun</h2>
+      </div>
+      <ol class="steps">
+        <li class="reveal">
+          <span class="step-n">01</span>
+          <h3>Ekipmanını kuşan</h3>
+          <p>Yeleğini giy, lazer silahını al. Yeleğin önünde dört, sırtında bir sensör var; silahında da bir sensör bulunur.</p>
+        </li>
+        <li class="reveal">
+          <span class="step-n">02</span>
+          <h3>Modu seç</h3>
+          <p>İki takım ya da herkes tek. Aynı anda en az 3, en fazla 24 kişi oynar.</p>
+        </li>
+        <li class="reveal">
+          <span class="step-n">03</span>
+          <h3>Arenaya gir</h3>
+          <p>Blacklight ışıklı labirent arenalar, müzik ve sis eşliğinde. Saklan, koş, köşeleri kolla.</p>
+        </li>
+        <li class="reveal">
+          <span class="step-n">04</span>
+          <h3>Puanı topla</h3>
+          <p>Silahın yeşil lazerle rakibin sensörlerini vur. Süre bittiğinde en çok puanı toplayan kazanır.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="mod-baslik">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Oyun modları</p>
+        <h2 id="mod-baslik">Takımla ya da tek başına</h2>
+      </div>
+      <div class="modes">
+        <article class="mode reveal">
+          <p class="mode-k">Mod 1</p>
+          <h3>İki takım</h3>
+          <p>Grup ikiye ayrılır. Takım arkadaşlarınla plan yap, rakip takımın ışıklarını söndür.</p>
+        </article>
+        <article class="mode reveal">
+          <p class="mode-k">Mod 2</p>
+          <h3>Herkes tek</h3>
+          <p>Herkes herkese karşı. Takım yok, ittifak yok; en çok puanı toplayan kazanır.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="puan-baslik">
+    <div class="wrap scoring-grid">
+      <div class="reveal">
+        <p class="eyebrow">Puanlama</p>
+        <h2 id="puan-baslik">Nereye vurursan o kadar puan</h2>
+        <dl class="score-table">
+          <div><dt>Göğüs <small>(yeleğin önü, 4 sensör)</small></dt><dd>200</dd></div>
+          <div><dt>Sırt <small>(arkada, 1 sensör)</small></dt><dd>100</dd></div>
+          <div><dt>Silah <small>(tetiğin önündeki sensör)</small></dt><dd>50</dd></div>
+        </dl>
+        <p class="score-rule">Vurulan oyuncunun ışıkları 7 saniye söner.</p>
+      </div>
+      <figure class="scoring reveal" data-anim data-step="0">
+        <svg viewBox="0 0 720 300" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="neon" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="4" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="beam" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Yelek ön: 4 köşede 4 oval sensör -->
+          <g transform="translate(20 20)">
+            <path class="vest" d="M58 14h30q12 26 24 26t24-26h30l12 44 16 10-6 150q-76 24-152 0l-6-150 16-10z"/>
+            <ellipse class="sensor s-chest" cx="62" cy="90" rx="15" ry="9" filter="url(#neon)"/>
+            <ellipse class="sensor" cx="162" cy="90" rx="15" ry="9" filter="url(#neon)"/>
+            <ellipse class="sensor" cx="62" cy="190" rx="15" ry="9" filter="url(#neon)"/>
+            <ellipse class="sensor" cx="162" cy="190" rx="15" ry="9" filter="url(#neon)"/>
+            <text class="pts p-chest" x="70" y="70">+200</text>
+            <text class="lbl" x="112" y="268">ÖN · GÖĞÜS</text>
+          </g>
+          <!-- Yelek arka: ortada, aşağıya yakın tek sensör -->
+          <g transform="translate(258 20)">
+            <path class="vest" d="M58 14h30q12 8 24 8t24-8h30l12 44 16 10-6 150q-76 24-152 0l-6-150 16-10z"/>
+            <ellipse class="sensor s-back" cx="112" cy="176" rx="26" ry="12" filter="url(#neon)"/>
+            <text class="pts p-back" x="112" y="150">+100</text>
+            <text class="lbl" x="112" y="268">ARKA · SIRT</text>
+          </g>
+          <!-- Silah: sensör tetiğin önünde, sağ yan boyunca -->
+          <g transform="translate(486 96)">
+            <path class="gun" d="M8 48h170q16 0 16 14v6q0 12-16 12H104l-10 12H74l-8-12H28Q8 80 8 64z"/>
+            <path class="gun" d="M42 80l-12 58h30l14-58z"/>
+            <rect class="gun" x="194" y="56" width="26" height="14" rx="3"/>
+            <path class="trigger" d="M86 81q-5 9 2 14"/>
+            <rect class="sensor s-gun" x="104" y="59" width="80" height="11" rx="5.5" filter="url(#neon)"/>
+            <text class="pts p-gun" x="144" y="42">+50</text>
+            <text class="lbl" x="112" y="172">SİLAH</text>
+          </g>
+          <!-- Yeşil lazer atışları -->
+          <line class="shot shot-chest" x1="300" y1="2" x2="82" y2="110" pathLength="1" filter="url(#beam)"/>
+          <line class="shot shot-back" x1="520" y1="2" x2="370" y2="196" pathLength="1" filter="url(#beam)"/>
+          <line class="shot shot-gun" x1="716" y1="2" x2="630" y2="161" pathLength="1" filter="url(#beam)"/>
+        </svg>
+        <figcaption class="score-status" aria-hidden="true">&nbsp;</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section cta-band" aria-labelledby="cta-baslik">
+    <div class="wrap cta-in reveal">
+      <h2 id="cta-baslik">Kuralları öğrendin, sıra arenada.</h2>
+      {{CTA_PAIR_PLAIN}}
+    </div>
+  </section>

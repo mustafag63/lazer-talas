@@ -1,0 +1,380 @@
+// Statik build: config.js + src/ -> dist/
+// Bağımlılık yok, sadece Node. Kullanım: npm run build
+//
+// src/layout.html    ortak iskelet (head, header, footer, mobil arama butonu)
+// src/pages.mjs      sayfa listesi (title, description, menü etiketi, koşul)
+// src/pages/*.html   sayfa içerikleri
+// Şablon dili: {{ALAN}}, {{#if BAYRAK}}...{{/if}}, {{PAGE_HEAD:üst|başlık|açıklama}}
+import { readFile, writeFile, mkdir, rm, cp, access } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const dist = path.join(root, "dist");
+const load = async (f) => (await import(pathToFileURL(path.join(root, f)).href + "?t=" + Date.now())).default;
+const cfg = await load("config.js");
+const pages = await load("src/pages.mjs");
+const exists = (p) => access(p).then(() => true, () => false);
+const warn = (m) => console.warn("  ! " + m);
+
+// ── Yardımcılar ──
+const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const trNum = new Intl.NumberFormat("tr-TR");
+
+const prodHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const base = (cfg.siteUrl || (prodHost ? `https://${prodHost}` : "")).trim().replace(/\/+$/, "");
+if (!cfg.siteUrl) warn(base ? `siteUrl boş, Vercel adresi kullanılıyor: ${base}` : "siteUrl boş: canonical, og:url ve sitemap.xml üretilmedi.");
+const abs = (p) => (base ? base + p : p);
+
+// ── İletişim ──
+const telIntl = "+90" + cfg.telefon.replace(/\D/g, "").replace(/^0/, "");
+const telHref = "tel:" + telIntl;
+const wa = cfg.whatsapp
+  ? cfg.whatsapp + (cfg.whatsappMesaj ? (cfg.whatsapp.includes("?") ? "&" : "?") + "text=" + encodeURIComponent(cfg.whatsappMesaj) : "")
+  : "";
+const igHandle = (cfg.instagram.match(/instagram\.com\/([^/?#]+)/) || [, ""])[1];
+
+// ── Adres ve saatler ──
+const a = cfg.adres || {};
+// Adres her yerde aynı sırayla, tek tip yazılır (Google İşletme Profili ile birebir)
+const streetAddress = [a.tarif, a.mahalle, a.sokak].filter(Boolean).join(", ");
+const cityLine = `${a.postaKodu ? a.postaKodu + " " : ""}${a.ilce}/${a.il}`;
+const ADDRESS_FULL = [streetAddress, cityLine].filter(Boolean).join(", ");
+const hours = (cfg.calismaSaatleri || []).filter((h) => h && h.acilis && h.kapanis);
+const dayTr = { Mo: "Pzt", Tu: "Sal", We: "Çar", Th: "Per", Fr: "Cum", Sa: "Cmt", Su: "Paz" };
+const hourLabel = (h) => h.etiket || h.gunler.map((d) => dayTr[d] || d).join(", ");
+const HOURS_TEXT = hours.map((h) => `${hourLabel(h)} ${h.acilis}–${h.kapanis}`).join(" · ");
+const HOURS_DL = hours.map((h) => `<div><dt>${esc(hourLabel(h))}</dt><dd>${esc(h.acilis)}–${esc(h.kapanis)}</dd></div>`).join("");
+
+// ── İkonlar (satır içi SVG, dekoratif) ──
+const svg = (body) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const ICON_WA = svg('<path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.6c0 3.3 2.9 6.4 6.3 6.4l1.2-1.4-2-1.1-1 .9a5 5 0 0 1-2.8-2.8l.9-1-1.1-2z" fill="currentColor" stroke="none"/>');
+const ICON_PHONE = svg('<path d="M5 3.5h3l1.5 4-2 1.3a11 11 0 0 0 5.7 5.7l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16 16 0 0 1 3 5.7 2 2 0 0 1 5 3.5z"/>');
+const ICON_IG = svg('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/>');
+const ICON_FB = svg('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M15.5 8h-1.6c-1.2 0-1.9.7-1.9 2v10.5M10 12.5h5"/>');
+const ICON_PIN = svg('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>');
+
+// ── Butonlar: telefon birincil, WhatsApp ikincil ──
+const callBtn = (cls = "") =>
+  `<a class="btn btn-primary${cls}" href="${telHref}">${ICON_PHONE}Hemen Ara: ${esc(cfg.telefon)}</a>`;
+const waBtn = (cls = "") =>
+  wa ? `<a class="btn btn-secondary${cls}" href="${esc(wa)}" target="_blank" rel="noopener">${ICON_WA}WhatsApp'tan yaz</a>` : "";
+const CTA_PAIR = `<div class="actions" data-primary-cta>${callBtn()}${waBtn()}</div>`;
+const CTA_PAIR_PLAIN = `<div class="actions">${callBtn()}${waBtn()}</div>`;
+
+// ── Logo (oval) ──
+const logo = (lazy) =>
+  `<picture><source type="image/webp" srcset="/assets/brand/logo-oval.webp"><img class="logo-oval" src="/assets/brand/logo-oval.jpg" width="320" height="200" alt="Lazer Game Kayseri"${lazy ? ' loading="lazy" decoding="async"' : ""}></picture>`;
+
+// ── Google rozeti ──
+const g = cfg.google || {};
+const ratingInner = `<span>Google'da <strong>${esc(g.puan)} <span class="star" aria-hidden="true">★</span></strong> (${trNum.format(g.yorumSayisi)} yorum)</span>`;
+const rating = () =>
+  !g.puan
+    ? ""
+    : cfg.googleYorumLinki
+      ? `<a class="rating" href="${esc(cfg.googleYorumLinki)}" target="_blank" rel="noopener">${ratingInner}<span class="sr-only"> (Google yorumları yeni sekmede açılır)</span></a>`
+      : `<p class="rating">${ratingInner}</p>`;
+
+// ── Seanslar ──
+const notes = {
+  20: "İlk kez geleceklere ve kısa bir maç isteyenlere.",
+  30: "Isınınca bırakmak istemeyenler için biraz daha uzun.",
+  40: "Doğum günleri ve kalabalık gruplar için uzun oyun.",
+};
+const fmtPrice = (v) => (v === null || v === undefined || v === "" ? null : "₺" + trNum.format(Number(v)));
+const priced = [20, 30, 40].filter((m) => fmtPrice(cfg.fiyatlar?.[m]));
+const SESSIONS = [20, 30, 40]
+  .map((m) => {
+    const p = fmtPrice(cfg.fiyatlar?.[m]);
+    return `<li class="session reveal"><h2 class="session-time"><span class="num">${m}</span><span class="unit">dakika</span></h2><p class="session-note">${notes[m]}</p>${
+      p ? `<p class="price-box"><strong>${p}</strong><span>/ kişi</span></p>` : ""
+    }</li>`;
+  })
+  .join("");
+
+// ── Galeri: assets/gallery/opt/manifest.json (npm run images üretir) ──
+let manifest = {};
+const manifestPath = path.join(root, "assets/gallery/opt/manifest.json");
+if (await exists(manifestPath)) manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+const photos = Object.entries(manifest).map(([file, m]) => {
+  const alt = cfg.galeriAlt?.[file];
+  if (!alt) warn(`Galeri: "${file}" için config.galeriAlt'ta açıklama yok, genel bir alt metin kullanıldı.`);
+  return { ...m, alt: alt || "Lazer Game Kayseri arenasından bir kare" };
+});
+const GALLERY_GRID = photos
+  .map((p, i) => {
+    const dir = "/assets/gallery/opt/";
+    const sizes = i === 0 ? "(min-width: 760px) 50vw, 100vw" : "(min-width: 760px) 25vw, 50vw";
+    return `<figure class="reveal"><picture><source type="image/webp" srcset="${dir}${p.name}-800.webp 800w, ${dir}${p.name}-1600.webp 1600w" sizes="${sizes}"><img src="${dir}${p.name}-1600.jpg" width="${p.width}" height="${p.height}" alt="${esc(p.alt)}" loading="lazy" decoding="async"></picture></figure>`;
+  })
+  .join("");
+
+// ── Hangi sayfalar üretilecek ──
+const ctx = { photos };
+const active = pages.filter((p) => !p.when || p.when(cfg, ctx));
+const has = (file) => active.some((p) => p.file === file);
+
+// ── SSS (HTML ve JSON-LD aynı metinden) ──
+const faqs = [
+  {
+    q: "Kaç kişi oynayabilir?",
+    a: "Aynı anda en az 3, en fazla 24 kişi oynayabilir. İki takım halinde ya da herkes tek (herkes herkese karşı) oynanır.",
+  },
+  { q: "Yaş sınırı var mı?", a: "7'den 70'e herkes oynayabilir; oyun 7 yaş ve üzeri için uygun." },
+  {
+    q: "Ne giymeliyim?",
+    a: "Rahat kıyafetler ve spor ayakkabı en iyisi. Arenada bolca koşuluyor ve terletiyor, yanınıza yedek bir tişört almanızı öneririz.",
+  },
+  {
+    q: "Puanlama nasıl?",
+    a: "Rakibin göğsüne (ön taraf) isabet 200, sırtına 100, silahına 50 puan. Vurulan oyuncunun ışıkları 7 saniye söner. Süre sonunda en çok puanı toplayan kazanır.",
+  },
+  {
+    q: "Seanslar ne kadar sürüyor?",
+    a:
+      "20, 30 ve 40 dakikalık seanslarımız var." +
+      (priced.length ? " Kişi başı fiyatlar: " + priced.map((m) => `${m} dakika ${fmtPrice(cfg.fiyatlar[m])}`).join(", ") + "." : ""),
+  },
+  {
+    q: "Rezervasyon nasıl yapılır?",
+    a: `Rezervasyon için ${cfg.telefon}'i arayabilir${wa ? " ya da WhatsApp'tan yazabilirsiniz" : "siniz"}.`,
+    html: `Rezervasyon için <a href="${telHref}">${esc(cfg.telefon)}</a>'i arayabilir${
+      wa ? ` ya da <a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp'tan yazabilirsiniz</a>` : "siniz"
+    }.`,
+  },
+  hours.length && { q: "Çalışma saatleriniz nedir?", a: `${HOURS_TEXT} arası açığız.` },
+  {
+    q: "Arena tamamen karanlık mı?",
+    a: "Hayır, arenalar loş blacklight ışığıyla aydınlatılıyor. Çocuklar ve karanlıktan çekinenler de rahatça oynayabilir.",
+  },
+  { q: "Neredesiniz?", a: `${ADDRESS_FULL}.` },
+  cfg.ps5Goster && {
+    q: "Oyun dışında vakit geçirebileceğimiz bir yer var mı?",
+    a: "Evet. PS5 localarımız ve atıştırmalık ile içecek satılan bir kafe köşemiz var.",
+  },
+].filter(Boolean);
+const FAQ = faqs.map((f) => `<details><summary>${esc(f.q)}</summary><p>${f.html || esc(f.a)}</p></details>`).join("");
+
+// ── Ana sayfa "daha fazlası" listesi ──
+const moreText = {
+  "nasil-oynanir.html": "Kurallar, oyun modları ve puanlama",
+  "seanslar.html": "20, 30 ve 40 dakikalık seanslar",
+  "etkinlikler.html": "Doğum günü, okul, şirket, arkadaş grupları",
+  "ps5-loca.html": "PS5 locaları ve kafe köşesi",
+  "galeri.html": "Arenadan fotoğraflar",
+  "sss.html": "Yaş, kıyafet, rezervasyon ve diğer sorular",
+  "iletisim.html": "Adres, harita ve çalışma saatleri",
+};
+const MORE_LINKS = active
+  .filter((p) => moreText[p.file])
+  .map((p) => `<li class="reveal"><a href="${p.path}"><span class="il-t">${esc(p.nav)}</span><span class="il-d">${moreText[p.file]}</span><span class="il-a" aria-hidden="true">→</span></a></li>`)
+  .join("");
+
+// ── JSON-LD ──
+const business = {
+  "@context": "https://schema.org",
+  "@type": "AmusementPark",
+  ...(base && { "@id": base + "/#isletme", url: base + "/" }),
+  name: cfg.ad,
+  description: "Kayseri'de 2012'den beri lazer tag: blacklight ışıklı labirent arenalar, müzik ve sis eşliğinde.",
+  logo: abs("/assets/brand/logo-512.jpg"),
+  image: [abs("/assets/og-image.jpg"), abs("/assets/brand/logo-512.jpg")],
+  telephone: telIntl,
+  foundingDate: String(cfg.kurulusYili),
+  sameAs: [cfg.instagram, cfg.facebook].filter(Boolean),
+  ...(a.sokak && {
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: streetAddress,
+      addressLocality: a.ilce,
+      addressRegion: a.il,
+      ...(a.postaKodu && { postalCode: a.postaKodu }),
+      addressCountry: "TR",
+    },
+  }),
+  ...(cfg.haritaLinki && { hasMap: cfg.haritaLinki }),
+  ...(cfg.konum?.enlem && {
+    geo: { "@type": "GeoCoordinates", latitude: cfg.konum.enlem, longitude: cfg.konum.boylam },
+  }),
+  ...(hours.length && {
+    openingHoursSpecification: hours.map((h) => ({
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: h.gunler.map(
+        (d) => ({ Mo: "Monday", Tu: "Tuesday", We: "Wednesday", Th: "Thursday", Fr: "Friday", Sa: "Saturday", Su: "Sunday" })[d]
+      ),
+      opens: h.acilis,
+      closes: h.kapanis === "00:00" ? "23:59" : h.kapanis,
+    })),
+  }),
+};
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+};
+const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`;
+
+// ── CSS: küçültülür, içerik hash'iyle adlandırılır (uzun süre önbellek) ──
+const css = (await readFile(path.join(root, "src/style.css"), "utf8"))
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/\s+/g, " ")
+  .replace(/\s*([{};,>])\s*/g, "$1")
+  .replace(/;}/g, "}")
+  .trim();
+const cssName = `style.${createHash("sha1").update(css).digest("hex").slice(0, 8)}.css`;
+
+// ── Şablon motoru ──
+const pageHead = (eyebrow, title, lead) => `  <section class="page-head" aria-labelledby="sayfa-baslik">
+    <div class="wrap">
+      <p class="eyebrow">${eyebrow}</p>
+      <h1 id="sayfa-baslik">${title}</h1>
+      ${lead ? `<p class="lead">${lead}</p>` : ""}
+    </div>
+    <div class="laser-line" data-anim aria-hidden="true"></div>
+  </section>`;
+const flags = { WA: Boolean(wa), PS5: Boolean(cfg.ps5Goster), PRICES: priced.length > 0, GALLERY: has("galeri.html") };
+function render(tpl, tokens) {
+  return tpl
+    .replace(/\{\{#if ([A-Z0-9_]+)\}\}([\s\S]*?)\{\{\/if\}\}/g, (_, f, body) => {
+      if (!(f in flags)) throw new Error("Bilinmeyen bayrak: " + f);
+      return flags[f] ? body : "";
+    })
+    .replace(/\{\{([A-Z0-9_]+)\}\}/g, (all, k) => {
+      if (!(k in tokens)) throw new Error("Bilinmeyen şablon alanı: " + all);
+      return tokens[k];
+    })
+    // Basit alanlar önce dolar; böylece PAGE_HEAD metninde {{PHONE}} gibi alanlar kullanılabilir
+    .replace(/\{\{PAGE_HEAD:([^|}]*)\|([^|}]*)\|?([^}]*)\}\}/g, (_, e, t, l) => pageHead(e, t, l));
+}
+
+const common = {
+  PHONE: esc(cfg.telefon),
+  TEL_HREF: telHref,
+  WA: esc(wa),
+  IG: esc(cfg.instagram),
+  IG_HANDLE: esc(igHandle),
+  FB: esc(cfg.facebook),
+  ICON_WA,
+  ICON_PHONE,
+  ICON_IG,
+  ICON_FB,
+  ICON_PIN,
+  CTA_PAIR,
+  CTA_PAIR_PLAIN,
+  CALL_BTN: callBtn(),
+  WA_BTN: waBtn(),
+  CALL_BTN_SM: callBtn(" btn-sm"),
+  WA_BTN_SM: waBtn(" btn-sm"),
+  RATING: rating(),
+  ADDRESS_FULL: esc(ADDRESS_FULL),
+  HOURS_TEXT: esc(HOURS_TEXT),
+  HOURS_DL,
+  MAP_EMBED: esc(cfg.haritaEmbed),
+  MAP_LINK: esc(cfg.haritaLinki),
+  SESSIONS,
+  FAQ,
+  GALLERY_GRID,
+  MORE_LINKS,
+  LOGO: logo(false),
+  LOGO_FOOTER: logo(true),
+  YEAR_FOUNDED: String(cfg.kurulusYili),
+  YEAR: String(new Date().getFullYear()),
+};
+
+const layout = await readFile(path.join(root, "src/layout.html"), "utf8");
+const navFor = (current) =>
+  active
+    .map((p) => `<li><a href="${p.path}"${p === current ? ' aria-current="page"' : ""}>${esc(p.nav)}</a></li>`)
+    .join("");
+
+async function buildPage(p, { notFound = false } = {}) {
+  const content = render(await readFile(path.join(root, "src/pages", p.file), "utf8"), common);
+  const title = render(p.title, common);
+  const description = render(p.description, common);
+  const url = p.path === "/" ? base + "/" : base + p.path;
+  const html = render(layout, {
+    ...common,
+    TITLE: esc(title),
+    DESCRIPTION: esc(description),
+    ROBOTS: notFound ? '<meta name="robots" content="noindex">' : "",
+    CANONICAL: base && !notFound ? `<link rel="canonical" href="${url}">` : "",
+    OG_URL: base && !notFound ? `<meta property="og:url" content="${url}">` : "",
+    OG_IMAGE: abs("/assets/og-image.jpg"),
+    CSS_HREF: `/css/${cssName}`,
+    PAGE_SCRIPTS: (p.scripts || []).map((s) => `<script src="/js/${s}" defer></script>`).join("\n"),
+    JSONLD: notFound ? "" : ld(business) + (p.faq ? "\n" + ld(faqLd) : ""),
+    SLUG: p.file.replace(/\.html$/, ""),
+    NAV: navFor(p),
+    NAV_FOOTER: navFor(null),
+    CONTENT: content,
+  });
+  await writeFile(path.join(dist, p.file), html);
+  return html.length;
+}
+
+// ── Çıktı ──
+await rm(dist, { recursive: true, force: true });
+await mkdir(path.join(dist, "css"), { recursive: true });
+await writeFile(path.join(dist, "css", cssName), css);
+
+const sizes = [];
+for (const p of active) sizes.push(`${p.file} ${((await buildPage(p)) / 1024).toFixed(1)} KB`);
+await buildPage(
+  { file: "404.html", path: "/404", nav: "", title: "Sayfa bulunamadı | Lazer Game Kayseri", description: "Aradığınız sayfa bulunamadı." },
+  { notFound: true }
+);
+
+await cp(path.join(root, "js"), path.join(dist, "js"), { recursive: true });
+await cp(path.join(root, "fonts"), path.join(dist, "fonts"), { recursive: true });
+await cp(path.join(root, "assets"), path.join(dist, "assets"), {
+  recursive: true,
+  // Kaynak dosyalar yayına çıkmaz; sadece optimize edilmiş sürümler
+  filter: (src) =>
+    !/logo-kaynak\.|logo-yatay\.json$|manifest\.json$|\.gitkeep$/.test(src) &&
+    !/assets\/gallery\/[^/]+\.(jpe?g|png|webp|heic)$/i.test(src),
+});
+await cp(path.join(root, "assets/icons/favicon.ico"), path.join(dist, "favicon.ico"));
+await cp(path.join(root, "assets/icons/apple-touch-icon.png"), path.join(dist, "apple-touch-icon.png"));
+
+await writeFile(
+  path.join(dist, "site.webmanifest"),
+  JSON.stringify(
+    {
+      name: cfg.ad,
+      short_name: "Lazer Game",
+      lang: "tr",
+      start_url: "/",
+      display: "browser",
+      background_color: "#100c1a",
+      theme_color: "#100c1a",
+      icons: [
+        { src: "/assets/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { src: "/assets/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+        { src: "/assets/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      ],
+    },
+    null,
+    2
+  )
+);
+
+await writeFile(path.join(dist, "robots.txt"), `User-agent: *\nAllow: /\n${base ? `\nSitemap: ${base}/sitemap.xml\n` : ""}`);
+if (base) {
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = active
+    .map((p) => `  <url>\n    <loc>${p.path === "/" ? base + "/" : base + p.path}</loc>\n    <lastmod>${today}</lastmod>\n  </url>`)
+    .join("\n");
+  await writeFile(
+    path.join(dist, "sitemap.xml"),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+  );
+}
+
+const skipped = pages.filter((p) => !active.includes(p)).map((p) => p.file);
+console.log(`✓ dist/ hazır: ${active.length} sayfa${base ? " · " + base : ""}`);
+console.log("  " + sizes.join(" · "));
+if (skipped.length) console.log("  Üretilmeyen: " + skipped.join(", "));
